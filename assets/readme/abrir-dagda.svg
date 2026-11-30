@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="207" height="48" viewBox="0 0 207 48" role="img" aria-labelledby="titulo">
+  <title id="titulo">Abrir o Dagda Capital</title>
+  <defs>
+    <linearGradient id="fundo" x2="1" y2="0.35" gradientUnits="objectBoundingBox">
+      <stop stop-color="#3C0F8A"/>
+      <stop offset="1" stop-color="#102B34"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="206" height="47" rx="13" fill="url(#fundo)" stroke="#A87EF1"/>
+  <rect x="9" y="9" width="30" height="30" rx="8" fill="#A87EF1" fill-opacity=".2"/>
+  <g transform="translate(14 14)" fill="none" stroke="#F5EDFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="3" width="16" height="14" rx="2"/><path d="M2 7h16m-10 4 2 2 3-3"/>
+  </g>
+  <text x="49" y="29" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Abrir o Dagda Capital</text>
+</svg>

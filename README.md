@@ -2,7 +2,8 @@
 
 O Dagda Capital é um aplicativo gratuito de finanças pessoais para acompanhar o dinheiro do mês, organizar contas e planejar os próximos pagamentos. Abra no navegador ou instale no celular ou computador pelo menu do navegador, quando a opção estiver disponível.
 
-**[Abrir o Dagda Capital](https://sunshineale.github.io/financas/)** · [Como instalar](README-DEPLOY.md#instalar-no-celular-ou-computador)
+[![Abrir o Dagda Capital](assets/readme/abrir-dagda.svg)](https://sunshineale.github.io/financas/)
+[![Como instalar](assets/readme/como-instalar.svg)](README-DEPLOY.md#instalar-no-celular-ou-computador)
 
 ## O que você pode fazer
 

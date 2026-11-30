@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="157" height="48" viewBox="0 0 157 48" role="img" aria-labelledby="titulo">
+  <title id="titulo">Como instalar</title>
+  <defs>
+    <linearGradient id="fundo" x2="1" y2="0.35" gradientUnits="objectBoundingBox">
+      <stop stop-color="#123F4A"/>
+      <stop offset="1" stop-color="#102B34"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="156" height="47" rx="13" fill="url(#fundo)" stroke="#1597A8"/>
+  <rect x="9" y="9" width="30" height="30" rx="8" fill="#1597A8" fill-opacity=".2"/>
+  <g transform="translate(14 14)" fill="none" stroke="#F5EDFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 2v10m-4-4 4 4 4-4M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/>
+  </g>
+  <text x="49" y="29" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="14" font-weight="650">Como instalar</text>
+</svg>
