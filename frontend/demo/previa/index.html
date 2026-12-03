@@ -29,6 +29,11 @@
         document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
         var p = localStorage.getItem(pre + 'sf:paleta');
         if (p && p !== 'padrao') document.documentElement.setAttribute('data-paleta', p);
+        // Animações escolhidas no app (Perfil), aplicadas já na entrada; na prévia também por ?movimento=normal|reduzido.
+        if (qs.get('movimento')) localStorage.setItem(pre + 'sf:movimento', qs.get('movimento'));
+        var mv = localStorage.getItem(pre + 'sf:movimento');
+        if (mv === 'reduzido') document.documentElement.setAttribute('data-reduzir-movimento', '1');
+        else if (mv === 'normal') document.documentElement.setAttribute('data-reduzir-movimento', '0');
       } catch (e) {}
     </script>
     <style>

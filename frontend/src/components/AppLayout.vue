@@ -280,7 +280,7 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
 .fixar.ligado { color: var(--cor-texto); }
 
 @media (prefers-reduced-motion: reduce) { .sidebar, .rotulo-texto { transition: none !important; } }
-:global(html[data-reduzir-movimento='1']) .sidebar, :global(html[data-reduzir-movimento='1']) .rotulo-texto { transition: none !important; }
+html[data-reduzir-movimento='1'] .sidebar, html[data-reduzir-movimento='1'] .rotulo-texto { transition: none !important; }
 
 .tela { display: contents; }
 

@@ -25,6 +25,10 @@
         document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
         var p = localStorage.getItem('sf:paleta');
         if (p && p !== 'padrao') document.documentElement.setAttribute('data-paleta', p);
+        // Animações escolhidas no app (Perfil), aplicadas já na entrada, antes do login.
+        var mv = localStorage.getItem('sf:movimento');
+        if (mv === 'reduzido') document.documentElement.setAttribute('data-reduzir-movimento', '1');
+        else if (mv === 'normal') document.documentElement.setAttribute('data-reduzir-movimento', '0');
       } catch (e) {}
     </script>
     <style>

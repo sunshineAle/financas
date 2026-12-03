@@ -54,6 +54,8 @@ const tamNome = computed(() => ({ fontSize: `min(17cqw, ${Math.round(92 / Math.m
 @keyframes marca-reflexo { 0%, 12% { background-position: 100% 0; } 55%, 100% { background-position: 0 0; } }
 @keyframes marca-forma { from { opacity: 0; transform: scale(0.82); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes marca-desliza { to { background-position: -30% 0; } }
-@media (prefers-reduced-motion: reduce) { .giro-arcos, .cores, .nome b, .nome i, .esfera, .vidro::after { animation: none !important; } .nome b, .nome i { background-position: 50% 0; } }
-:global(html[data-reduzir-movimento='1']) .giro-arcos, :global(html[data-reduzir-movimento='1']) .cores, :global(html[data-reduzir-movimento='1']) .nome b, :global(html[data-reduzir-movimento='1']) .nome i, :global(html[data-reduzir-movimento='1']) .esfera, :global(html[data-reduzir-movimento='1']) .vidro::after { animation: none !important; }
+/* Movimento reduzido do aparelho para a esfera, a não ser que a pessoa tenha escolhido Animações › Ligadas no app
+   (data-reduzir-movimento='0'), como já faz o orbe do Início. Sem :global(): ele descartava a parte da esfera. */
+@media (prefers-reduced-motion: reduce) { html:not([data-reduzir-movimento='0']) .giro-arcos, html:not([data-reduzir-movimento='0']) .cores, html:not([data-reduzir-movimento='0']) .nome b, html:not([data-reduzir-movimento='0']) .nome i, html:not([data-reduzir-movimento='0']) .esfera, html:not([data-reduzir-movimento='0']) .vidro::after { animation: none !important; } html:not([data-reduzir-movimento='0']) .nome b, html:not([data-reduzir-movimento='0']) .nome i { background-position: 50% 0; } }
+html[data-reduzir-movimento='1'] .giro-arcos, html[data-reduzir-movimento='1'] .cores, html[data-reduzir-movimento='1'] .nome b, html[data-reduzir-movimento='1'] .nome i, html[data-reduzir-movimento='1'] .esfera, html[data-reduzir-movimento='1'] .vidro::after { animation: none !important; }
 </style>

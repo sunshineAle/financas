@@ -152,7 +152,7 @@ const listaArcos = computed(() => {
 .girando .mistura { animation: gira-orbe 26s linear infinite; }
 @keyframes gira-orbe { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduzir-movimento='0']) .girando .mistura { animation: none; } }
-:global(html[data-reduzir-movimento='1']) .girando .mistura { animation: none; }
+html[data-reduzir-movimento='1'] .girando .mistura { animation: none; }
 .orbe { position: relative; width: 100%; aspect-ratio: 1; margin-inline: auto; flex-shrink: 0; container-type: inline-size; }
 
 /* sombra suave sob a esfera: dá peso de objeto */
