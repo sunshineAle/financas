@@ -2,7 +2,7 @@
 import AssinaturaAlt from '../components/AssinaturaAlt.vue';
 // Tela de acesso do PWA (antes do app): criar a senha de acesso na 1ª vez, pedir ao abrir,
 // e "Esqueci a senha" -> restaurar um backup (e criar uma senha nova). Tudo no aparelho, sem servidor.
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import Orbe from '../components/Orbe.vue';
 import MarcaDagda from '../components/MarcaDagda.vue';
 import { DatabaseBackup, Smartphone, Cloud, ChevronDown, ChevronRight, X, ShieldCheck, WifiOff, LockKeyhole, Download, Fingerprint, Delete, KeyRound, CirclePlus, Clock3, FileDown } from 'lucide-vue-next';
@@ -74,10 +74,19 @@ async function instalar() {
 const bioDisponivel = ref(false);
 const ehPinAcesso = acessoEhPin();
 onMounted(async () => { bioDisponivel.value = biometriaMarcada() && await biometriaSuportada(); });
+// Cada pedido de biometria tem um número; Cancelar/Esc invalidam o pedido em curso, e uma digital confirmada
+// depois disso não abre o app (QA, 03/12).
+let tentativaBio = 0;
 async function entrarComBiometria() {
+  const minha = ++tentativaBio;
   erro.value = ''; carregando.value = true;
-  try { await desbloquearComBiometria(); liberar(); }
-  catch (e) { erro.value = e.message; } finally { carregando.value = false; }
+  try {
+    await desbloquearComBiometria();
+    if (minha === tentativaBio && (folhaAcesso.value || modo.value !== 'entrar')) liberar();
+  } catch (e) {
+    if (minha === tentativaBio) erro.value = e.message;
+    bioDisponivel.value = biometriaMarcada(); // o serviço pode ter desativado a biometria: não oferecer de novo à toa
+  } finally { if (minha === tentativaBio) carregando.value = false; }
 }
 
 // ---- Entrada habitual (anotação 111): esfera com saudação, atalhos e faixa "Acessar" ----
@@ -94,16 +103,47 @@ const AJUDA_ENTRADA = [...BENEFICIOS.map((b) => b.texto + '.'), 'Os atalhos pede
 const folhaAcesso = ref(false);
 const etapaAcesso = ref('bio'); // bio | codigo
 const intencao = ref('');
+let origemFoco = null;
+// Foco entra na folha (primeiro controle útil) e volta ao botão que a abriu.
+function focarFolha() {
+  nextTick(() => {
+    const f = document.querySelector('[data-confirmar]');
+    if (!f) return;
+    const alvo = f.querySelector('input, [data-usar-codigo]') || f.querySelector('button:not([disabled])');
+    if (alvo) alvo.focus();
+  });
+}
+function fecharFolha() {
+  folhaAcesso.value = false; tentativaBio++; carregando.value = false; senha.value = '';
+  const o = origemFoco; origemFoco = null;
+  if (o && document.contains(o)) nextTick(() => o.focus());
+}
 function abrirAcesso(id = '') {
+  origemFoco = document.activeElement;
   intencao.value = id; erro.value = ''; senha.value = '';
   folhaAcesso.value = true;
   if (bioDisponivel.value) { etapaAcesso.value = 'bio'; entrarComBiometria(); } // mesmo toque: o navegador exige gesto do usuário
   else etapaAcesso.value = 'codigo';
+  focarFolha();
 }
-function usarCodigo() { erro.value = ''; senha.value = ''; etapaAcesso.value = 'codigo'; }
-function cancelarAcesso() { folhaAcesso.value = false; intencao.value = ''; senha.value = ''; erro.value = ''; }
-function sairDaFolha(acao) { folhaAcesso.value = false; intencao.value = ''; senha.value = ''; acao(); }
-function teclaEsc(e) { if (e.key === 'Escape' && folhaAcesso.value) cancelarAcesso(); }
+function usarCodigo() { tentativaBio++; carregando.value = false; erro.value = ''; senha.value = ''; etapaAcesso.value = 'codigo'; focarFolha(); }
+function cancelarAcesso() { intencao.value = ''; erro.value = ''; fecharFolha(); }
+function sairDaFolha(acao) { intencao.value = ''; origemFoco = null; fecharFolha(); acao(); }
+// Saiu do modo "entrar" com a folha aberta (ex.: código de recuperação pendente após o PIN): fecha a folha sem
+// perder o atalho escolhido; ele abre depois de "Entrar no app".
+watch(modo, (m) => { if (m !== 'entrar' && folhaAcesso.value) { origemFoco = null; fecharFolha(); } });
+function teclaEsc(e) {
+  if (!folhaAcesso.value) return;
+  if (e.key === 'Escape') { cancelarAcesso(); return; }
+  if (e.key === 'Tab') { // prende o Tab dentro da folha
+    const f = document.querySelector('[data-confirmar]');
+    const itens = f ? [...f.querySelectorAll('button:not([disabled]), input')] : [];
+    if (!itens.length) return;
+    const i = itens.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { itens[itens.length - 1].focus(); e.preventDefault(); }
+    else if (!e.shiftKey && (i === -1 || i === itens.length - 1)) { itens[0].focus(); e.preventDefault(); }
+  }
+}
 onMounted(() => window.addEventListener('keydown', teclaEsc));
 onBeforeUnmount(() => window.removeEventListener('keydown', teclaEsc));
 // Teclado de PIN na tela (também aceita o teclado físico).
