@@ -709,7 +709,7 @@ button.bio-mini:hover:not(:disabled) { background: var(--cor-realce); color: var
 .acesso-raiz { min-height: calc(100dvh - var(--altura-faixa-previa, 0px)); background: var(--entrada-faixa); color: var(--cor-texto); }
 .acesso-raiz:has(.tela-acesso), .modo-escolher.tela-acesso { background: var(--fundo-acesso, var(--cor-fundo)); }
 .entrada { min-height: calc(100dvh - var(--altura-faixa-previa, 0px)); display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; background: var(--entrada-faixa); }
-.entrada-painel { flex: 1; display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.6vh, 24px); padding: max(16px, env(safe-area-inset-top, 0px)) 18px 22px; background: var(--fundo-acesso, var(--entrada-painel)); border-radius: 0 0 30px 30px; box-shadow: 0 18px 32px -14px rgba(0, 0, 0, 0.45), 0 1px 0 var(--cor-borda); position: relative; z-index: 1; }
+.entrada-painel { flex: 1; display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.6vh, 24px); padding: max(16px, env(safe-area-inset-top, 0px)) 18px 22px; background: var(--fundo-acesso, var(--entrada-painel)); border-radius: 0 0 30px 30px; box-shadow: 0 10px 18px -12px rgba(0, 0, 0, 0.4), 0 1px 0 var(--cor-borda); position: relative; z-index: 1; }
 .entrada-topo { width: 100%; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 44px; }
 .entrada-topo .entrada-marca { grid-column: 2; text-align: center; font-family: Optima, Candara, 'Segoe UI', 'Palatino Linotype', Georgia, serif; font-size: 19px; font-weight: 500; letter-spacing: 0.02em; }
 .entrada-topo :deep(.ajuda-secao), .entrada-topo > :last-child { justify-self: end; }
@@ -720,7 +720,7 @@ button.atalho { min-height: 88px; padding: 12px 4px 10px; border-radius: 16px; b
 button.atalho:hover:not(:disabled) { background: var(--cor-realce); }
 button.atalho:focus-visible, button.entrada-acessar:focus-visible { outline: 2px solid var(--cor-interface-link); outline-offset: 2px; }
 button.atalho svg { color: var(--cor-interface-link); }
-button.entrada-acessar { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 0; padding: 26px 28px calc(22px + env(safe-area-inset-bottom, 0px)); margin-top: -8px; border-radius: 0; background: transparent; color: var(--cor-texto); font-family: var(--fonte-display); font-size: 18px; font-weight: 600; }
+button.entrada-acessar { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 0; padding: calc(30px + 17px) 26px max(17px, env(safe-area-inset-bottom, 0px)); margin-top: -30px; border-radius: 0; background: transparent; color: var(--cor-texto); font-family: var(--fonte-display); font-size: 18px; font-weight: 600; }
 button.entrada-acessar:hover:not(:disabled) { background: transparent; color: var(--cor-interface-link); }
 @media (min-width: 700px) {
   .acesso-raiz:has(.entrada) { display: grid; place-items: center; background: var(--cor-fundo); padding: 24px; }
@@ -728,6 +728,8 @@ button.entrada-acessar:hover:not(:disabled) { background: transparent; color: va
 }
 @media (max-width: 360px) { .atalhos { gap: 6px; } button.atalho { font-size: 11.5px; min-height: 80px; } }
 
+/* A faixa Acessar começa por baixo da curva do painel e encosta no fim da tela: sem vão que pareça flutuar.
+   Embaixo, só a área do sistema (barra de gestos); com botões de navegação ela é zero. */
 /* Folha "Confirme que é você" */
 .folha-acesso { align-items: center; text-align: center; gap: 14px; padding-top: 10px; }
 .folha-acesso .alca { width: 40px; height: 4px; border-radius: 99px; background: var(--cor-borda); margin-bottom: 4px; }

@@ -57,12 +57,13 @@
       })();
     </script>
   <style>#faixa-previa{position:relative;z-index:10000;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:center;padding:10px;background:#25223c;color:#fff;font:14px system-ui}#faixa-previa button{padding:8px 12px;border:1px solid #8882aa;border-radius:10px;background:#36314f;color:#fff;cursor:pointer}#faixa-previa button:disabled{opacity:.6}</style>
+    <style>#app { height: calc(100% - var(--altura-faixa-previa, 0px)); }</style>
   </head>
   <body>
     <div id="faixa-previa"><b>Prévia entrada e temas (anotação 111) · use apenas dados fictícios</b><button id="exemplo-previa">Carregar demonstração (senha: demonstracao)</button><button id="reiniciar-previa">Reiniciar prévia</button></div>
     <script>
-      // A faixa da prévia ocupa espaço no topo: a entrada desconta essa altura para caber na tela.
-      (function () { var f = document.getElementById('faixa-previa'); function medir() { document.documentElement.style.setProperty('--altura-faixa-previa', f.offsetHeight + 'px'); } medir(); addEventListener('resize', medir); })();
+      // A faixa da prévia ocupa espaço no topo: o app e a entrada descontam essa altura (que muda quando o texto da faixa muda).
+      (function () { var f = document.getElementById('faixa-previa'); function medir() { document.documentElement.style.setProperty('--altura-faixa-previa', f.offsetHeight + 'px'); } medir(); addEventListener('resize', medir); if (window.ResizeObserver) new ResizeObserver(medir).observe(f); })();
     </script>
     <div id="sf-privacidade" aria-hidden="true"><span>D</span></div>
     <div id="app"><div id="splash" style="position:fixed;inset:0;display:grid;place-items:center;background:#141413"><div style="width:min(38vw,180px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#7a3cf0,#4a12b0 35%,#1f4a90 65%,#0f6275);box-shadow:0 20px 40px -16px rgba(94,24,216,.55),inset 0 -10px 22px rgba(255,255,255,.1);animation:sfsp 1.6s ease-in-out infinite alternate"><span style="font:500 min(20vw,92px)/1 Optima,Candara,Georgia,serif;color:#fff">D</span></div></div><style>@keyframes sfsp{from{transform:scale(.96);opacity:.85}to{transform:scale(1);opacity:1}}</style></div>
