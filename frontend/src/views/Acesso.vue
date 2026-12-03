@@ -410,14 +410,19 @@ const resumo = computed(() => dadosPrevia.value ? Object.entries(dadosPrevia.val
         <span class="entrada-marca">Dagda Capital</span>
         <AjudaSecao titulo="Sobre o Dagda" :texto="AJUDA_ENTRADA" />
       </header>
-      <div ref="orbeRef" class="orbe-entrada"><MarcaDagda completa :saudacao="saudacao" :nome="nomeEntrada" /></div>
-      <p class="entrada-frase">Seu dinheiro,<br />em sintonia com você.</p>
-      <nav class="atalhos" aria-label="Atalhos">
-        <button v-for="a in ATALHOS" :key="a.id" type="button" class="atalho" :data-atalho="a.id" @click="abrirAcesso(a.id)">
-          <component :is="a.icone" :size="24" :stroke-width="1.7" aria-hidden="true" />
-          <span>{{ a.rotulo }}</span>
-        </button>
-      </nav>
+      <!-- Celular: tudo em coluna. Computador e tablet deitado: esfera à esquerda, frase e atalhos à direita. -->
+      <div class="entrada-corpo">
+        <div ref="orbeRef" class="orbe-entrada"><MarcaDagda completa :saudacao="saudacao" :nome="nomeEntrada" /></div>
+        <div class="entrada-lado">
+          <p class="entrada-frase">Seu dinheiro,<br />em sintonia com você.</p>
+          <nav class="atalhos" aria-label="Atalhos">
+            <button v-for="a in ATALHOS" :key="a.id" type="button" class="atalho" :data-atalho="a.id" @click="abrirAcesso(a.id)">
+              <component :is="a.icone" :size="24" :stroke-width="1.7" aria-hidden="true" />
+              <span>{{ a.rotulo }}</span>
+            </button>
+          </nav>
+        </div>
+      </div>
     </section>
     <button type="button" class="entrada-acessar" data-acessar @click="abrirAcesso('')">
       <span>Acessar</span><ChevronRight :size="22" :stroke-width="2" aria-hidden="true" />
@@ -722,9 +727,30 @@ button.atalho:focus-visible, button.entrada-acessar:focus-visible { outline: 2px
 button.atalho svg { color: var(--cor-interface-link); }
 button.entrada-acessar { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 0; padding: calc(30px + 17px) 26px max(17px, env(safe-area-inset-bottom, 0px)); margin-top: -30px; border-radius: 0; background: transparent; color: var(--cor-texto); font-family: var(--fonte-display); font-size: 18px; font-weight: 600; }
 button.entrada-acessar:hover:not(:disabled) { background: transparent; color: var(--cor-interface-link); }
+.entrada-corpo { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.6vh, 24px); }
+.entrada-lado { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 2.6vh, 24px); }
+/* Tablet em pé: a mesma coluna do celular, maior, num cartão centralizado. */
 @media (min-width: 700px) {
-  .acesso-raiz:has(.entrada) { display: grid; place-items: center; background: var(--cor-fundo); padding: 24px; }
-  .entrada { min-height: min(860px, calc(100dvh - 48px)); width: 420px; border-radius: 30px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.5); border: 1px solid var(--cor-borda); }
+  .acesso-raiz:has(.entrada) { display: grid; place-items: center; background: var(--cor-fundo); padding: 24px; min-height: calc(100dvh - var(--altura-faixa-previa, 0px)); }
+  .entrada { min-height: min(860px, calc(100dvh - 48px - var(--altura-faixa-previa, 0px))); width: min(640px, 100%); max-width: none; border-radius: 32px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.5); border: 1px solid var(--cor-borda); }
+  .entrada-painel { padding: 22px 32px 30px; border-radius: 0 0 32px 32px; }
+  .entrada .orbe-entrada { width: min(56vw, 40vh, 400px); }
+  .entrada-frase { font-size: 24px; }
+  .atalhos { gap: 14px; }
+  button.atalho { min-height: 104px; font-size: 14px; border-radius: 18px; }
+  button.entrada-acessar { padding: calc(32px + 22px) 36px 22px; margin-top: -32px; font-size: 20px; }
+}
+/* Computador e tablet deitado: duas colunas dentro do mesmo painel, faixa Acessar na largura toda. */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .entrada { width: min(1080px, 100%); min-height: min(700px, calc(100dvh - 64px - var(--altura-faixa-previa, 0px))); }
+  .entrada-painel { padding: 24px 48px 40px; }
+  .entrada-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 5vw, 72px); }
+  .entrada .orbe-entrada { width: min(36vw, 52vh, 420px); justify-self: center; margin: 0; }
+  .entrada-lado { flex: none; align-items: flex-start; gap: 28px; }
+  .entrada-frase { text-align: left; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.25; }
+  .atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; margin-top: 0; }
+  button.atalho { flex-direction: row; justify-content: flex-start; min-height: 72px; padding: 14px 18px; gap: 12px; font-size: 15px; text-align: left; }
+  button.entrada-acessar { padding: calc(32px + 24px) 48px 24px; }
 }
 @media (max-width: 360px) { .atalhos { gap: 6px; } button.atalho { font-size: 11.5px; min-height: 80px; } }
 
