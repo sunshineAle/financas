@@ -15,13 +15,13 @@ function gravar(chave, valor) {
 export const modoTema = ref(ler(CHAVE_TEMA, 'auto')); // auto | claro | escuro
 export const movimento = ref(ler(CHAVE_MOVIMENTO, 'auto')); // auto (segue o aparelho) | normal | reduzido
 // Anotação 111: paleta de cores separada do claro/escuro. "padrao" = cores atuais (sem atributo no <html>).
+// As três opções seguem os tons da esfera da marca: violeta (início), azul profundo (meio) e petróleo (fim).
 const CHAVE_PALETA = 'sf:paleta';
 export const PALETAS = [
   { id: 'padrao', rotulo: 'Padrão', amostra: ['#1F1F1D', '#4A5BDB'] },
   { id: 'violeta', rotulo: 'Violeta', amostra: ['#29124D', '#8B3FF0'] },
   { id: 'caldeirao', rotulo: 'Caldeirão', amostra: ['#102225', '#1597A8'] },
   { id: 'sereno', rotulo: 'Sereno', amostra: ['#171F35', '#416ADA'] },
-  { id: 'pergaminho', rotulo: 'Pergaminho', amostra: ['#F5F0E6', '#2E4A8C'] },
 ];
 export const paleta = ref(ler(CHAVE_PALETA, 'padrao'));
 
