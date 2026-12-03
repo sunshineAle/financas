@@ -1,4 +1,5 @@
 @import './paleta.css';
+@import './temas.css';
 
 /* Tokens semânticos. As telas usam SÓ estes nomes; a paleta oficial (paleta.css) alimenta todos.
    O tema escuro é o valor-base; o claro redefine; "automático" segue o aparelho (ver services/tema.js,

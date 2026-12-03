@@ -23,6 +23,8 @@
         var m = localStorage.getItem('sf:tema') || 'auto';
         var claro = m === 'claro' || (m === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
         document.documentElement.setAttribute('data-theme', claro ? 'light' : 'dark');
+        var p = localStorage.getItem('sf:paleta');
+        if (p && p !== 'padrao') document.documentElement.setAttribute('data-paleta', p);
       } catch (e) {}
     </script>
     <style>

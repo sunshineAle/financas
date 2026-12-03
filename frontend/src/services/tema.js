@@ -14,6 +14,16 @@ function gravar(chave, valor) {
 
 export const modoTema = ref(ler(CHAVE_TEMA, 'auto')); // auto | claro | escuro
 export const movimento = ref(ler(CHAVE_MOVIMENTO, 'auto')); // auto (segue o aparelho) | normal | reduzido
+// Anotação 111: paleta de cores separada do claro/escuro. "padrao" = cores atuais (sem atributo no <html>).
+const CHAVE_PALETA = 'sf:paleta';
+export const PALETAS = [
+  { id: 'padrao', rotulo: 'Padrão', amostra: ['#1F1F1D', '#4A5BDB'] },
+  { id: 'violeta', rotulo: 'Violeta', amostra: ['#29124D', '#8B3FF0'] },
+  { id: 'caldeirao', rotulo: 'Caldeirão', amostra: ['#102225', '#1597A8'] },
+  { id: 'sereno', rotulo: 'Sereno', amostra: ['#171F35', '#416ADA'] },
+  { id: 'pergaminho', rotulo: 'Pergaminho', amostra: ['#F5F0E6', '#2E4A8C'] },
+];
+export const paleta = ref(ler(CHAVE_PALETA, 'padrao'));
 
 const consultaClaro = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 
@@ -21,6 +31,8 @@ export function aplicarTema() {
   const efetivo = modoTema.value === 'auto' ? (consultaClaro && consultaClaro.matches ? 'light' : 'dark') : (modoTema.value === 'claro' ? 'light' : 'dark');
   const raiz = document.documentElement;
   raiz.setAttribute('data-theme', efetivo);
+  const p = PALETAS.some((x) => x.id === paleta.value) ? paleta.value : 'padrao';
+  if (p === 'padrao') raiz.removeAttribute('data-paleta'); else raiz.setAttribute('data-paleta', p);
   if (movimento.value === 'reduzido') raiz.setAttribute('data-reduzir-movimento', '1');
   else if (movimento.value === 'normal') raiz.setAttribute('data-reduzir-movimento', '0');
   else raiz.removeAttribute('data-reduzir-movimento');
@@ -29,6 +41,12 @@ export function aplicarTema() {
 export function definirTema(modo) {
   modoTema.value = modo;
   gravar(CHAVE_TEMA, modo);
+  aplicarTema();
+}
+
+export function definirPaleta(id) {
+  paleta.value = id;
+  gravar(CHAVE_PALETA, id);
   aplicarTema();
 }
 

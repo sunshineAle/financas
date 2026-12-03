@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='dagda-90-95-') as tmp, sync_playwright(
   (1366,'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15','Como instalar','Instalar no Mac'),
   (1366,None,'Instalar aplicativo','Instalar o Dagda Capital')]:
   c=contexto(b,largura,ua);p=c.new_page();observar(p);p.goto(URL,wait_until='networkidle')
-  expect(p.locator('[data-escolher-acesso]')).to_be_visible();expect(p.get_by_role('button',name='Entrar com Google',exact=True)).to_be_visible()
+  expect(p.locator('[data-escolher-acesso]')).to_be_visible();expect(p.get_by_role('button',name='Entrar com Google Drive',exact=True)).to_be_visible()
   assert not p.locator('[data-escolher-acesso]').get_by_role('button',name='Testar com dados fictícios',exact=True).count()
   p.get_by_role('button',name=rotulo,exact=True).click();m=p.get_by_role('dialog',name=titulo,exact=True);expect(m).to_be_visible()
   assert 'prévia' in m.locator('[data-instalacao-previa]').inner_text()
@@ -40,8 +40,9 @@ with tempfile.TemporaryDirectory(prefix='dagda-90-95-') as tmp, sync_playwright(
  expect(p.get_by_role('checkbox',name='Guardei a chave em local seguro',exact=True)).to_be_visible(timeout=15000)
  p.get_by_role('checkbox',name='Guardei a chave em local seguro',exact=True).check();p.get_by_role('button',name='Entrar no app',exact=True).click()
  expect(p.locator('main')).to_be_visible(timeout=20000);p.reload(wait_until='networkidle')
+ expect(p.locator('[data-entrada]')).to_be_visible();p.locator('[data-acessar]').click()
  login=p.locator('[data-login]');expect(login).to_be_visible()
- assert not login.get_by_role('button',name='Entrar com Google',exact=True).count()
+ assert not login.get_by_role('button',name='Entrar com Google Drive',exact=True).count()
  assert not login.get_by_role('button',name='Testar com dados fictícios',exact=True).count()
  expect(login.get_by_role('button',name='Esqueci a senha',exact=True)).to_be_visible();expect(login.get_by_role('button',name='Restaurar backup',exact=True)).to_be_visible()
  c.close();print('PASS90 desbloqueio diário preserva PIN e recuperação, sem Google/Testar')

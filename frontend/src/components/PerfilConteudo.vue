@@ -10,7 +10,7 @@
 import { ref, computed } from 'vue';
 import { CalendarClock, PiggyBank, Wand2, Tags, CalendarDays, DatabaseBackup, Bell, ShieldCheck, Info, Heart, ChevronRight, Sun, Moon, SunMoon, Zap, ZapOff, Gauge } from 'lucide-vue-next';
 import AjudaSecao from './AjudaSecao.vue';
-import { modoTema, definirTema, movimento, definirMovimento } from '../services/tema.js';
+import { modoTema, definirTema, movimento, definirMovimento, PALETAS, paleta, definirPaleta } from '../services/tema.js';
 import { lerInicio, gravarInicio, descreverInicio, intervaloDoMes } from '../utils/mesFinanceiro.js';
 import { avisar } from '../services/avisos.js';
 
@@ -89,6 +89,15 @@ async function salvarInicio() {
           <button v-for="t in TEMAS" :key="t.id" type="button" role="radio" :aria-checked="modoTema === t.id" :class="{ on: modoTema === t.id }" @click="definirTema(t.id)"><component :is="t.icone" :size="14" :stroke-width="2" aria-hidden="true" />{{ t.rotulo }}</button>
         </div>
       </div>
+      <!-- Anotação 111: paleta de cores, separada do claro/escuro. "Padrão" = cores atuais. -->
+      <div v-if="PALETAS.length > 1" class="conf-linha conf-paleta">
+        <span class="conf-nome">Cores</span>
+        <div class="paletas" role="radiogroup" aria-label="Cores do app">
+          <button v-for="p in PALETAS" :key="p.id" type="button" role="radio" :aria-checked="paleta === p.id" :class="{ on: paleta === p.id }" :data-paleta-opcao="p.id" @click="definirPaleta(p.id)">
+            <span class="amostra" aria-hidden="true" :style="{ background: `linear-gradient(135deg, ${(p.amostra || ['#1F1F1D', '#4A5BDB']).join(', ')})` }"></span>{{ p.rotulo }}
+          </button>
+        </div>
+      </div>
       <div class="conf-linha">
         <span class="conf-nome">Animações</span>
         <div class="segmentos peq" role="radiogroup" aria-label="Animações">
@@ -125,6 +134,11 @@ async function salvarInicio() {
 .segmentos button { flex: 1; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 9px; background: none; color: var(--cor-texto-suave); font: 600 12.5px var(--fonte-texto); cursor: pointer; white-space: nowrap; }
 .segmentos button.on { background: var(--cor-interface, var(--cor-primaria)); color: #fff; }
 .segmentos.peq button { min-height: 28px; font-size: 11.5px; padding: 0 6px; gap: 4px; }
+.conf-paleta { flex-wrap: wrap; }
+.paletas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.paletas button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 5px; border-radius: 99px; border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: var(--cor-texto); font: 600 12px var(--fonte-texto); cursor: pointer; }
+.paletas button.on { border-color: var(--cor-interface); box-shadow: 0 0 0 1px var(--cor-interface) inset; }
+.paletas .amostra { width: 20px; height: 20px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--cor-texto) 20%, transparent); }
 .ret-acoes { display: flex; gap: 8px; }
 .ret-acoes select { flex: 1; min-height: 38px; border-radius: 10px; border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: var(--cor-texto); font: 500 13px var(--fonte-texto); padding: 0 8px; }
 .aplicar { min-height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--cor-interface, var(--cor-primaria)); color: #fff; font: 600 13px var(--fonte-texto); cursor: pointer; }
