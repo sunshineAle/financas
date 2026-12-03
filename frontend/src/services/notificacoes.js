@@ -11,6 +11,8 @@ const dispensados = ref(lerDispensados());
 export const avisosSino = ref([]);
 export const carregandoAvisos = ref(false);
 export const visiveis = computed(() => avisosSino.value.filter((a) => !dispensados.value.includes(a.id)));
+// Pop-up de avisos (prévia, depois da 111): fica no alto da tela, por cima do menu Mais (celular) ou do painel da foto (PC).
+export const popupAvisos = ref(false);
 
 export function dispensarAviso(id) {
   dispensados.value = [...dispensados.value, id].slice(-200);

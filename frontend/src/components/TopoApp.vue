@@ -5,17 +5,20 @@
 //    À direita, sempre no mesmo lugar e tamanho, a FOTO do perfil.
 //  - PC/web: à esquerda o título da página (com a seta "Voltar" antes, nas telas internas); à direita o olho (ocultar valores),
 //    o botão de tema claro/escuro e a FOTO do perfil. O logo fica só no menu lateral.
-// A foto unifica perfil + avisos: com aviso, anel no degradê da marca e número; ao clicar abre o PainelPerfil
-// (folha no celular, painel lateral à direita no PC).
-import { ref, computed, watch, onMounted } from 'vue';
+// A foto unifica perfil + avisos: com aviso, anel no degradê da marca e número.
+//  - Celular: a foto abre o menu Mais; com aviso, o pop-up de avisos aparece no alto, por cima do Mais.
+//  - PC/web: a foto abre o painel flutuante; com aviso, o pop-up de avisos aparece por cima dele.
+import { ref, computed, watch, onMounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ChevronLeft, Sun, Moon } from 'lucide-vue-next';
 import AvatarMini from './AvatarMini.vue';
 import MarcaDagda from './MarcaDagda.vue';
 import BotaoOlho from './BotaoOlho.vue';
 import PainelPerfil from './PainelPerfil.vue';
+import AvisosPopup from './AvisosPopup.vue';
+import { abrirBackupRapido } from '../services/backupRapido.js';
 import { inicialDe } from '../services/perfil.js';
-import { visiveis, carregarAvisos } from '../services/notificacoes.js';
+import { visiveis, carregarAvisos, popupAvisos } from '../services/notificacoes.js';
 import { ehCelular } from '../services/layout.js';
 import { modoTema, definirTema } from '../services/tema.js';
 import { voltarDaRota } from '../config/menu.js';
@@ -44,7 +47,23 @@ const escuro = ref(document.documentElement.getAttribute('data-theme') !== 'ligh
 watch(modoTema, () => { escuro.value = document.documentElement.getAttribute('data-theme') !== 'light'; });
 function alternarTema() { definirTema(escuro.value ? 'claro' : 'escuro'); escuro.value = !escuro.value; }
 
-function abrirFolha() { folha.value = true; carregarAvisos(); }
+async function abrirFolha() {
+  const carga = carregarAvisos().catch(() => {});
+  if (ehCelular.value) {
+    if (route.name !== 'mais') await router.push('/mais');
+  } else {
+    folha.value = true;
+  }
+  if (!qtd.value) await carga; // primeira vez: espera a lista (é local e rápida)
+  await nextTick();
+  if (qtd.value) popupAvisos.value = true;
+}
+// Tocar num aviso do pop-up: vai para a tela do aviso (ou abre o backup rápido) e fecha o painel.
+async function abrirAviso(a) {
+  folha.value = false;
+  if (a.tipo === 'backup') { await nextTick(); abrirBackupRapido(); return; }
+  if (a.rota) router.push(a.rota);
+}
 watch(() => route.fullPath, () => { folha.value = false; });
 onMounted(() => { carregarAvisos(); });
 </script>
@@ -77,13 +96,14 @@ onMounted(() => { carregarAvisos(); });
           <Moon v-else :size="20" :stroke-width="1.8" />
         </button>
       </template>
-      <button type="button" class="botao-foto" :class="{ com: qtd > 0 }" :aria-label="rotuloFoto" aria-haspopup="dialog" :aria-expanded="folha" data-foto-perfil @click="abrirFolha">
+      <button type="button" class="botao-foto" :class="{ com: qtd > 0 }" :aria-label="rotuloFoto" aria-haspopup="dialog" :aria-expanded="folha || popupAvisos" data-foto-perfil @click="abrirFolha">
         <span class="anel"><AvatarMini :inicial="inicial" :tamanho="qtd ? 34 : 38" /></span>
         <span v-if="qtd" class="selo">{{ qtd > 9 ? '9+' : qtd }}</span>
       </button>
     </div>
 
-    <PainelPerfil :aberto="folha" :usuario="usuario" @fechar="folha = false" />
+    <PainelPerfil :aberto="folha" :usuario="usuario" @fechar="folha = false" @avisos="popupAvisos = true" />
+    <AvisosPopup @abrir="abrirAviso" />
   </header>
 </template>
 
