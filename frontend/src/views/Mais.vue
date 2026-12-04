@@ -5,7 +5,8 @@ import AssinaturaAlt from '../components/AssinaturaAlt.vue';
 // blocos + Início do mês, Tema e Animações ali mesmo, e a lista; Relatórios entra no começo da lista (no celular não está no rodapé).
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { ChartColumn, FileUp, LogOut, ChevronRight } from 'lucide-vue-next';
+import { ChartColumn, FileUp, LogOut, ChevronRight, Bell } from 'lucide-vue-next';
+import { visiveis, popupAvisos } from '../services/notificacoes.js';
 import AvatarMini from '../components/AvatarMini.vue';
 import PerfilConteudo from '../components/PerfilConteudo.vue';
 import { perfil, nomeExibido, inicialDe, ultimoBackup } from '../services/perfil.js';
@@ -17,6 +18,7 @@ import { modoPWA, biometriaSuportada, biometriaAtiva, carregarBiometria } from '
 import { ehCelular } from '../services/layout.js';
 
 const router = useRouter();
+const qtdAvisos = computed(() => visiveis.value.length);
 const rotaRegras = computed(() => (router.getRoutes().some((r) => r.path === '/regras') ? '/regras' : '/orcamento?aba=regras'));
 // Resumo de uma linha de cada seção de Perfil e configurações (o índice mostra só ícone, título, resumo e seta).
 const bioLigada = ref(false);
@@ -72,6 +74,13 @@ async function sair() {
   <div class="pagina">
     <h1 class="titulo-pagina">{{ ehCelular ? 'Mais' : 'Configurações' }}</h1>
 
+    <!-- Com aviso: botão no topo que abre o pop-up de avisos (no alto da tela) -->
+    <button v-if="qtdAvisos" type="button" class="botao-avisos" data-botao-avisos aria-haspopup="dialog" @click="popupAvisos = true">
+      <span class="sino"><Bell :size="17" :stroke-width="2" aria-hidden="true" /></span>
+      <span class="texto"><b>Avisos</b><small>{{ qtdAvisos }} {{ qtdAvisos === 1 ? 'aviso novo' : 'avisos novos' }}. Toque para ver.</small></span>
+      <ChevronRight :size="18" :stroke-width="1.8" class="seta" />
+    </button>
+
     <div class="card">
       <button type="button" class="linha perfil-atalho" @click="router.push('/mais/perfil')">
         <AvatarMini :inicial="inicial" :tamanho="48" />
@@ -102,4 +111,8 @@ button.linha:hover, button.linha:active { background: var(--cor-realce); }
 .seta { color: var(--cor-texto-suave); flex-shrink: 0; }
 .sair { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border-radius: 14px; border: 1px solid var(--cor-borda); background: none; color: var(--cor-saida); font-family: var(--fonte-texto); font-size: 15px; font-weight: 600; cursor: pointer; }
 .perfil-atalho { min-height: 68px; }
+.botao-avisos { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 14px 8px 10px; border-radius: var(--raio-padrao); border: 1px solid color-mix(in srgb, #5e18d8 45%, var(--cor-borda)); background: color-mix(in srgb, #5e18d8 10%, var(--cor-fundo-elevado)); color: var(--cor-texto); font-family: var(--fonte-texto); text-align: left; cursor: pointer; width: 100%; }
+.botao-avisos:hover, .botao-avisos:active { background: color-mix(in srgb, #5e18d8 18%, var(--cor-fundo-elevado)); }
+.botao-avisos .sino { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #5e18d8, #1597a8); flex: none; }
+.botao-avisos:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
 </style>

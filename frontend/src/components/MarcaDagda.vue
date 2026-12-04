@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 // Marca Dagda Capital (anotação 32): esfera de vidro Violeta→Petróleo com ARCOS finos que não se fecham (mesma técnica do orbe do
 // Início: conic-gradient com pontas transparentes, recortado em anel). Os arcos giram no sentido horário; a transição de cores dentro
 // da esfera gira no anti-horário; o texto fica parado, com um reflexo de luz suave passando pelas letras. Escala pelo contêiner (cqw):
@@ -6,16 +7,20 @@
 //   <MarcaDagda completa />  (o pai define a largura, ex.: min(72vw, 42vh, 360px))   |   <MarcaDagda :tamanho="36" />  só o "D"
 const arcoGrad = (ini, comp, c1, c2) => `conic-gradient(from ${ini}deg, color-mix(in srgb, ${c1} 0%, transparent) 0deg, ${c1} ${comp * 0.3}deg, ${c2} ${comp * 0.7}deg, color-mix(in srgb, ${c2} 0%, transparent) ${comp}deg, transparent ${comp}deg 360deg)`;
 const ARCOS = [arcoGrad(-30, 135, '#9b6bff', '#6f8cf2'), arcoGrad(150, 135, '#3fb4e6', '#22c5dd')];
-defineProps({ completa: { type: Boolean, default: false }, tamanho: { type: Number, default: 0 } });
+// Anotação 111: na entrada, a mesma esfera pode mostrar a saudação e o apelido no lugar de "Dagda / CAPITAL"
+// (`saudacao` + `nome`). Desenho, vidro e movimentos não mudam; o apelido diminui conforme o tamanho.
+const props = defineProps({ completa: { type: Boolean, default: false }, tamanho: { type: Number, default: 0 }, saudacao: { type: String, default: '' }, nome: { type: String, default: '' } });
+const tamNome = computed(() => ({ fontSize: `min(17cqw, ${Math.round(92 / Math.max(1, props.nome.length * 0.58))}cqw)` }));
 </script>
 
 <template>
-  <span class="marca" :class="{ completa }" :style="tamanho ? { width: tamanho + 'px' } : null" role="img" aria-label="Dagda Capital">
+  <span class="marca" :class="{ completa }" :style="tamanho ? { width: tamanho + 'px' } : null" role="img" :aria-label="nome ? `Dagda Capital. ${saudacao}, ${nome}` : 'Dagda Capital'">
     <div class="giro-arcos" aria-hidden="true"><span v-for="(g, i) in ARCOS" :key="i" class="arco" :style="{ backgroundImage: g }"></span></div>
     <span class="esfera" aria-hidden="true">
       <span class="cores"></span>
       <span class="vidro"></span>
-      <span class="nome" :class="{ 'so-d': !completa }"><b>{{ completa ? 'Dagda' : 'D' }}</b><i v-if="completa">CAPITAL</i></span>
+      <span v-if="nome" class="nome pessoal"><i>{{ saudacao }}</i><b :style="tamNome">{{ nome }}</b></span>
+      <span v-else class="nome" :class="{ 'so-d': !completa }"><b>{{ completa ? 'Dagda' : 'D' }}</b><i v-if="completa">CAPITAL</i></span>
     </span>
   </span>
 </template>
@@ -41,11 +46,16 @@ defineProps({ completa: { type: Boolean, default: false }, tamanho: { type: Numb
 .nome b { font-weight: 500; font-size: 20cqw; letter-spacing: 0.01em; }
 .nome i { font-style: normal; font-size: 5.8cqw; letter-spacing: 0.32em; margin: 3cqw -0.32em 0 0; }
 .nome.so-d b { font-size: 50cqw; }
+.nome.pessoal { max-width: 78cqw; }
+.nome.pessoal i { order: -1; font-size: 6.4cqw; letter-spacing: 0.04em; margin: 0 0 2.6cqw; }
+.nome.pessoal b { max-width: 78cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 0.08em; }
 @keyframes marca-horario { to { transform: rotate(360deg); } }
 @keyframes marca-anti { 0% { --marca-ang: 495deg; } 100% { --marca-ang: 135deg; } }
 @keyframes marca-reflexo { 0%, 12% { background-position: 100% 0; } 55%, 100% { background-position: 0 0; } }
 @keyframes marca-forma { from { opacity: 0; transform: scale(0.82); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes marca-desliza { to { background-position: -30% 0; } }
-@media (prefers-reduced-motion: reduce) { .giro-arcos, .cores, .nome b, .nome i, .esfera, .vidro::after { animation: none !important; } .nome b, .nome i { background-position: 50% 0; } }
-:global(html[data-reduzir-movimento='1']) .giro-arcos, :global(html[data-reduzir-movimento='1']) .cores, :global(html[data-reduzir-movimento='1']) .nome b, :global(html[data-reduzir-movimento='1']) .nome i, :global(html[data-reduzir-movimento='1']) .esfera, :global(html[data-reduzir-movimento='1']) .vidro::after { animation: none !important; }
+/* Movimento reduzido do aparelho para a esfera, a não ser que a pessoa tenha escolhido Animações › Ligadas no app
+   (data-reduzir-movimento='0'), como já faz o orbe do Início. Sem :global(): ele descartava a parte da esfera. */
+@media (prefers-reduced-motion: reduce) { html:not([data-reduzir-movimento='0']) .giro-arcos, html:not([data-reduzir-movimento='0']) .cores, html:not([data-reduzir-movimento='0']) .nome b, html:not([data-reduzir-movimento='0']) .nome i, html:not([data-reduzir-movimento='0']) .esfera, html:not([data-reduzir-movimento='0']) .vidro::after { animation: none !important; } html:not([data-reduzir-movimento='0']) .nome b, html:not([data-reduzir-movimento='0']) .nome i { background-position: 50% 0; } }
+html[data-reduzir-movimento='1'] .giro-arcos, html[data-reduzir-movimento='1'] .cores, html[data-reduzir-movimento='1'] .nome b, html[data-reduzir-movimento='1'] .nome i, html[data-reduzir-movimento='1'] .esfera, html[data-reduzir-movimento='1'] .vidro::after { animation: none !important; }
 </style>

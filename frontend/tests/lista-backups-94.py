@@ -36,7 +36,7 @@ with sync_playwright() as pw:
             google.get_by_role('button',name='Ver as cópias guardadas',exact=True).click()
             expect(page.get_by_role('dialog',name='Cópias guardadas')).to_be_visible()
         else:
-            page.get_by_role('button',name='Entrar com Google',exact=True).click()
+            page.get_by_role('button',name='Entrar com Google Drive',exact=True).click()
         lista=page.locator('[data-lista-backups]')
         expect(lista.locator('[data-selecionar-backup]')).to_have_count(4,timeout=15000)
         excluir=lista.get_by_role('button',name=__import__('re').compile('Excluir cópia de'))

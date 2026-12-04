@@ -1,5 +1,17 @@
 [
   {
+    "versao": "1.5",
+    "data": "2026-12-04",
+    "resumo": "Tela de entrada nova, com a esfera do Dagda e seu nome, três opções de cores e avisos em destaque no alto da tela.",
+    "itens": [
+      "Entrada nova: a esfera mostra a saudação e o seu nome. Atalhos levam direto para uma tela depois de confirmar que é você. A biometria ou o PIN só são pedidos ao tocar em Acessar.",
+      "Primeiro acesso mais simples: Entrar com Google Drive, Restaurar meu Dagda ou Criar acesso novo.",
+      "Perfil › Aparência: além do tema claro ou escuro, escolha as cores Padrão, Violeta, Sereno ou Caldeirão.",
+      "Avisos aparecem num quadro no alto da tela ao tocar na foto. No celular, o menu Mais fica logo atrás e tem um botão Avisos no topo.",
+      "A esfera da entrada segue a sua escolha em Animações, também antes de entrar."
+    ]
+  },
+  {
     "versao": "1.4.3.1",
     "data": "2026-11-14",
     "resumo": "Primeiro acesso pelo Google mais direto, tela de cadastro mais limpa e a opção de começar do zero para quem perdeu a senha e o código.",
@@ -8,16 +20,6 @@
       "Tela de novo acesso com menos texto: as explicações ficam no \"?\" ao lado do título.",
       "Esqueci a senha › Começar do zero: para quem perdeu a senha e o código de recuperação. Apaga os dados deste aparelho, com alerta e confirmação. O Dagda não guarda cópia em servidor.",
       "Na recuperação pelo Google, \"Não lembro a senha deste backup\" leva a um cadastro novo."
-    ]
-  },
-  {
-    "versao": "1.4.3",
-    "data": "2026-11-12",
-    "resumo": "PIX ou transferência com o seu primeiro nome agora aparece em Possíveis transferências para você decidir. A revisar ficou mais limpo.",
-    "itens": [
-      "PIX, TED, DOC ou boleto com o seu primeiro nome aparece em Possíveis transferências, mesmo sem a outra conta. Nada muda até você decidir. Lançamentos que já têm categoria ou regra continuam como estão.",
-      "A revisar avisa quando falta o nome completo do titular no Perfil. Com ele, o Dagda reconhece também nomes cortados no extrato. O nome vai junto no backup.",
-      "A página A revisar não mostra mais a marquinha vermelha em cada item."
     ]
   }
 ]

@@ -7,7 +7,7 @@
 // lista) · rodapé Bloquear agora. Com "ocultar valores" ligado, os valores em R$ dos avisos ficam escondidos.
 import { ref, computed, watch, nextTick, onUnmounted, defineAsyncComponent } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { X, CalendarClock, TriangleAlert, Info, Pencil, Lock, ArrowLeft, ChevronRight } from 'lucide-vue-next';
+import { X, CalendarClock, TriangleAlert, Info, Pencil, Lock, ArrowLeft, ChevronRight, Bell } from 'lucide-vue-next';
 import AvatarMini from './AvatarMini.vue';
 import Modal from './Modal.vue';
 import PerfilConteudo from './PerfilConteudo.vue';
@@ -22,7 +22,7 @@ const Perfil = defineAsyncComponent(() => import('../views/Perfil.vue'));
 const Apoie = defineAsyncComponent(() => import('../views/Apoie.vue'));
 
 const props = defineProps({ aberto: { type: Boolean, default: false }, usuario: { type: Object, default: null } });
-const emit = defineEmits(['fechar']);
+const emit = defineEmits(['fechar', 'avisos']);
 const router = useRouter();
 const route = useRoute();
 const nome = computed(() => nomeExibido(props.usuario) || 'Perfil');
@@ -58,7 +58,7 @@ async function bloquearAgora() {
 // PC: Esc volta (dentro de uma vista) ou fecha; o foco entra no painel e volta para a foto ao fechar.
 const caixa = ref(null);
 let anterior = null;
-function aoTeclar(e) { if (e.key === 'Escape') { if (vista.value) vista.value = null; else emit('fechar'); } }
+function aoTeclar(e) { if (e.defaultPrevented) return; if (e.key === 'Escape') { if (vista.value) vista.value = null; else emit('fechar'); } }
 watch(() => props.aberto && !ehCelular.value, async (v) => {
   if (v) {
     anterior = document.activeElement;
@@ -116,18 +116,11 @@ onUnmounted(() => window.removeEventListener('keydown', aoTeclar));
                   <button type="button" class="editar" @click="abrir('perfil')"><Pencil :size="15" :stroke-width="2" aria-hidden="true" />Perfil</button>
                   <button type="button" class="fechar" aria-label="Fechar painel" @click="emit('fechar')"><X :size="18" :stroke-width="2" /></button>
                 </div>
-                <template v-if="qtd">
-                  <h3>Avisos</h3>
-                  <ul class="avisos">
-                    <li v-for="a in visiveis" :key="a.id" :class="a.tom">
-                      <button type="button" class="aviso" @click="abrirAviso(a)">
-                        <span class="ic"><component :is="ICONE[a.tom] || Info" :size="17" :stroke-width="1.9" /></span>
-                        <span class="tx"><b>{{ semValor(a.titulo) }}</b><small>{{ semValor(a.detalhe) }}</small></span>
-                      </button>
-                      <button type="button" class="dispensar" :aria-label="`Dispensar: ${a.titulo}`" @click="dispensarAviso(a.id)"><X :size="14" :stroke-width="2" /></button>
-                    </li>
-                  </ul>
-                </template>
+                <button v-if="qtd" type="button" class="botao-avisos" data-botao-avisos @click="emit('avisos')">
+                  <span class="sino"><Bell :size="16" :stroke-width="2" aria-hidden="true" /></span>
+                  <b>Avisos</b><span class="qtd">{{ qtd }} {{ qtd === 1 ? 'novo' : 'novos' }}</span>
+                  <ChevronRight :size="18" :stroke-width="1.8" class="seta" />
+                </button>
                 <PerfilConteudo @ir="ir" @abrir="abrir" />
               </div>
             </template>
@@ -187,6 +180,12 @@ li.info .ic { background: var(--cor-entrada-fundo); color: var(--cor-primaria); 
 .bloquear:hover { background: var(--cor-saida-fundo); }
 :is(button):focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
 
+/* Botão "Avisos": abre o pop-up de avisos por cima do painel */
+.botao-avisos { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 10px 0 8px; border-radius: 14px; border: 1px solid color-mix(in srgb, #5e18d8 45%, var(--cor-borda)); background: color-mix(in srgb, #5e18d8 10%, transparent); color: var(--cor-texto); font: 600 14.5px var(--fonte-texto); cursor: pointer; text-align: left; }
+.botao-avisos:hover { background: color-mix(in srgb, #5e18d8 18%, transparent); }
+.botao-avisos b { flex: 1; font-weight: 600; }
+.botao-avisos .sino { width: 32px; height: 32px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #5e18d8, #1597a8); flex: none; }
+.botao-avisos .qtd { font-size: 12.5px; color: var(--cor-texto-suave); font-weight: 600; }
 /* PC/web: painel lateral à direita, por cima da página */
 .fundo-painel { position: fixed; inset: 0; z-index: 900; background: rgba(8, 6, 20, 0.18); }
 .sem-avisos { margin: 0; font-size: 13px; color: var(--cor-texto-suave); }

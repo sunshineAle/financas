@@ -580,5 +580,5 @@ select { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px sol
 .nov-resumo { margin: 0; font-size: 13.5px; line-height: 1.45; }
 .nov ul { margin: 2px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--cor-texto-suave); }
 @media (prefers-reduced-motion: reduce) { .gira { transition: none; } }
-:global(html[data-reduzir-movimento='1']) .gira { transition: none; }
+html[data-reduzir-movimento='1'] .gira { transition: none; }
 </style>

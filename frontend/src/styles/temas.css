@@ -1,0 +1,124 @@
+/* Anotação 111: superfícies da entrada e paletas opcionais.
+   A paleta "Padrão" é a de tokens.css e não muda. As outras só existem quando a pessoa escolhe
+   (data-paleta no <html>, ver services/tema.js) e trocam apenas fundo, superfícies, texto, borda e interface.
+   Cores com significado (entradas, saídas, alerta, zerado, metas, investimentos) nunca mudam aqui. */
+:root {
+  --entrada-painel: var(--cor-fundo-elevado);
+  --entrada-faixa: color-mix(in srgb, var(--cor-fundo) 78%, #000);
+  --entrada-atalho: color-mix(in srgb, var(--cor-texto) 5%, var(--cor-fundo-elevado));
+}
+:root[data-theme='light'] {
+  --entrada-painel: var(--cor-fundo-elevado);
+  --entrada-faixa: color-mix(in srgb, var(--cor-fundo) 90%, #000);
+  --entrada-atalho: var(--cor-fundo);
+}
+
+/* Paletas opcionais (Brigid, 03/12/2026). Contraste AA conferido nos papéis de texto, borda e interface.
+   --fundo-acesso: fundo da entrada e do primeiro acesso nessa paleta. */
+/* ===== Tema Violeta ===== */
+:root[data-paleta="violeta"][data-theme="dark"] {
+  --cor-fundo: #1C0A36;
+  --cor-fundo-elevado: #29124D;
+  --cor-fundo-sidebar: #200C3F;
+  --cor-trilho: #371C63;
+  --cor-borda: #4A2D7E;
+  --cor-texto: #F5F0FF;
+  --cor-texto-suave: #C2B3DF;
+  --cor-interface: #8B3FF0;
+  --cor-interface-hover: #7A30DE;
+  --cor-interface-link: #C9AEFF;
+  --cor-realce: rgba(201, 174, 255, 0.07);
+  --cor-interface-selecao: color-mix(in srgb, #8B3FF0 30%, transparent);
+  --sombra-suave: 0 12px 32px -18px rgba(6, 0, 18, 0.7);
+  --fundo-acesso: linear-gradient(160deg, #12052A 0%, #3B0C7A 50%, #160630 100%);
+  color-scheme: dark;
+}
+:root[data-paleta="violeta"][data-theme="light"] {
+  --cor-fundo: #F3EAFE;
+  --cor-fundo-elevado: #FFFFFF;
+  --cor-fundo-sidebar: #FBF7FF;
+  --cor-trilho: #EBDFFB;
+  --cor-borda: #D8C5F2;
+  --cor-texto: #1E0B38;
+  --cor-texto-suave: #5D4880;
+  --cor-interface: #6A12C8;
+  --cor-interface-hover: #560EA6;
+  --cor-interface-link: #6A12C8;
+  --cor-realce: rgba(30, 11, 56, 0.05);
+  --cor-interface-selecao: #EADCFD;
+  --sombra-suave: 0 12px 32px -18px rgba(60, 15, 138, 0.30);
+  --fundo-acesso: linear-gradient(160deg, #FAF5FF 0%, #E6D4FC 50%, #F3EAFE 100%);
+  color-scheme: light;
+}
+
+/* ===== Tema Caldeirão ===== */
+:root[data-paleta="caldeirao"][data-theme="dark"] {
+  --cor-fundo: #0A1719;
+  --cor-fundo-elevado: #102225;
+  --cor-fundo-sidebar: #0D1C1F;
+  --cor-trilho: #1A3135;
+  --cor-borda: #284449;
+  --cor-texto: #EEF6F6;
+  --cor-texto-suave: #9EB7BA;
+  --cor-interface: #5867D6;
+  --cor-interface-hover: #4A58C4;
+  --cor-interface-link: #A6B2F8;
+  --cor-realce: rgba(190, 235, 240, 0.06);
+  --cor-interface-selecao: color-mix(in srgb, #5867D6 30%, transparent);
+  --sombra-suave: 0 12px 32px -18px rgba(0, 8, 10, 0.7);
+  --fundo-acesso: linear-gradient(160deg, #061113 0%, #0E4952 50%, #071416 100%);
+  color-scheme: dark;
+}
+:root[data-paleta="caldeirao"][data-theme="light"] {
+  --cor-fundo: #EDF4F4;
+  --cor-fundo-elevado: #FFFFFF;
+  --cor-fundo-sidebar: #F7FBFB;
+  --cor-trilho: #DFEBEC;
+  --cor-borda: #CADCDE;
+  --cor-texto: #0E1F22;
+  --cor-texto-suave: #4C6366;
+  --cor-interface: #3446C4;
+  --cor-interface-hover: #2A378F;
+  --cor-interface-link: #3446C4;
+  --cor-realce: rgba(14, 31, 34, 0.05);
+  --cor-interface-selecao: #DCE1FB;
+  --sombra-suave: 0 12px 32px -18px rgba(8, 74, 85, 0.28);
+  --fundo-acesso: linear-gradient(160deg, #F5FAFA 0%, #D3ECEF 50%, #EDF4F4 100%);
+  color-scheme: light;
+}
+
+/* ===== Tema Sereno ===== */
+:root[data-paleta="sereno"][data-theme="dark"] {
+  --cor-fundo: #0E1424;
+  --cor-fundo-elevado: #171F35;
+  --cor-fundo-sidebar: #121A2C;
+  --cor-trilho: #222C46;
+  --cor-borda: #2E3A58;
+  --cor-texto: #EEF1FA;
+  --cor-texto-suave: #A6AFC8;
+  --cor-interface: #416ADA;
+  --cor-interface-hover: #3459C2;
+  --cor-interface-link: #9DB8F7;
+  --cor-realce: rgba(200, 214, 255, 0.06);
+  --cor-interface-selecao: color-mix(in srgb, #416ADA 30%, transparent);
+  --sombra-suave: 0 12px 32px -18px rgba(2, 5, 16, 0.7);
+  --fundo-acesso: linear-gradient(160deg, #090E1C 0%, #26346E 50%, #0B1020 100%);
+  color-scheme: dark;
+}
+:root[data-paleta="sereno"][data-theme="light"] {
+  --cor-fundo: #F1F4FA;
+  --cor-fundo-elevado: #FFFFFF;
+  --cor-fundo-sidebar: #F8FAFD;
+  --cor-trilho: #E4E9F4;
+  --cor-borda: #D3DBEB;
+  --cor-texto: #141A2B;
+  --cor-texto-suave: #535D78;
+  --cor-interface: #2A55B8;
+  --cor-interface-hover: #21458F;
+  --cor-interface-link: #2A55B8;
+  --cor-realce: rgba(20, 26, 43, 0.05);
+  --cor-interface-selecao: #DCE5FA;
+  --sombra-suave: 0 12px 32px -18px rgba(20, 40, 90, 0.28);
+  --fundo-acesso: linear-gradient(160deg, #F8FAFE 0%, #DCE4F8 50%, #F1F4FA 100%);
+  color-scheme: light;
+}
