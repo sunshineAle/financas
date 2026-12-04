@@ -8,7 +8,7 @@
 // \"Minhas finanças\" e a página \"Aparência e avisos\" deixam de existir. Emite `ir(rota)` (atalhos) e `abrir(id)` (lista).
 // Props: extras = itens a mais no início da lista (ex.: Relatórios na tela Mais do celular).
 import { ref, computed } from 'vue';
-import { CalendarClock, PiggyBank, Wand2, Tags, CalendarDays, DatabaseBackup, Bell, ShieldCheck, Info, Heart, ChevronRight, Sun, Moon, SunMoon, Zap, ZapOff, Gauge, Palette } from 'lucide-vue-next';
+import { CalendarClock, PiggyBank, Wand2, Tags, CalendarDays, DatabaseBackup, Bell, ShieldCheck, Info, Heart, ChevronRight, Sun, Moon, SunMoon, Zap, ZapOff, Gauge, Palette, Check } from 'lucide-vue-next';
 import AjudaSecao from './AjudaSecao.vue';
 import { modoTema, definirTema, movimento, definirMovimento, PALETAS, paleta, definirPaleta } from '../services/tema.js';
 import { lerInicio, gravarInicio, descreverInicio, intervaloDoMes } from '../utils/mesFinanceiro.js';
@@ -31,9 +31,7 @@ const LISTA = computed(() => [
   { id: 'sobre', rotulo: 'Sobre o app', icone: Info },
   { id: 'apoie', rotulo: 'Apoie o desenvolvedor', icone: Heart },
 ]);
-const TEMAS = [{ id: 'claro', rotulo: 'Claro', icone: Sun }, { id: 'escuro', rotulo: 'Escuro', icone: Moon }, { id: 'auto', rotulo: 'Automático', icone: SunMoon }];
-// Resumo do bloco Aparência: "Escuro · Violeta", como o exemplo do Início do mês.
-const rotuloAparencia = computed(() => `${(TEMAS.find((t) => t.id === modoTema.value) || TEMAS[2]).rotulo} · ${(PALETAS.find((p) => p.id === paleta.value) || PALETAS[0]).rotulo}`);
+const TEMAS = [{ id: 'claro', rotulo: 'Claro', icone: Sun }, { id: 'escuro', rotulo: 'Escuro', icone: Moon }, { id: 'auto', rotulo: 'Automático', curto: 'Auto', dica: 'Automático: segue o aparelho', icone: SunMoon }];
 // 30/10: Animações com as três opções (do aparelho · normais · reduzidas)
 const ANIM = [{ id: 'auto', rotulo: 'Do aparelho', icone: Gauge }, { id: 'normal', rotulo: 'Normais', icone: Zap }, { id: 'reduzido', rotulo: 'Reduzidas', icone: ZapOff }];
 const animAtual = computed(() => movimento.value || 'auto');
@@ -83,23 +81,24 @@ async function salvarInicio() {
       </div>
     </div>
 
-    <!-- 2. Aparência (anotação 111): Tema e Cores num bloco próprio, no padrão do Início do mês -->
+    <!-- 2. Aparência: um bloco só. Claro/Escuro/Auto no canto do título; as cores logo abaixo, em cartões. -->
     <div class="setor">
-      <div class="retangulo" data-aparencia>
-        <div class="ret-cab"><span class="ic"><Palette :size="18" :stroke-width="1.9" /></span><b>Aparência</b><small>{{ rotuloAparencia }}</small></div>
-        <div class="conf-linha">
-          <span class="conf-nome">Tema</span>
-          <div class="segmentos peq" role="radiogroup" aria-label="Tema">
-            <button v-for="t in TEMAS" :key="t.id" type="button" role="radio" :aria-checked="modoTema === t.id" :class="{ on: modoTema === t.id }" @click="definirTema(t.id)"><component :is="t.icone" :size="14" :stroke-width="2" aria-hidden="true" />{{ t.rotulo }}</button>
+      <div class="retangulo aparencia" data-aparencia>
+        <div class="apar-cab">
+          <span class="ic"><Palette :size="18" :stroke-width="1.9" /></span>
+          <b>Aparência</b>
+          <div class="segmentos peq modo" role="radiogroup" aria-label="Claro ou escuro">
+            <button v-for="t in TEMAS" :key="t.id" type="button" role="radio" :aria-checked="modoTema === t.id" :aria-label="t.dica || t.rotulo" :title="t.dica || t.rotulo" :class="{ on: modoTema === t.id }" @click="definirTema(t.id)">{{ t.curto || t.rotulo }}</button>
           </div>
         </div>
-        <div v-if="PALETAS.length > 1" class="conf-linha">
-          <span class="conf-nome">Cores</span>
-          <div class="segmentos peq cores" role="radiogroup" aria-label="Cores do app">
-            <button v-for="p in PALETAS" :key="p.id" type="button" role="radio" :aria-checked="paleta === p.id" :class="{ on: paleta === p.id }" :data-paleta-opcao="p.id" @click="definirPaleta(p.id)">
-              <span class="amostra" aria-hidden="true" :style="{ background: `linear-gradient(135deg, ${(p.amostra || ['#1F1F1D', '#4A5BDB']).join(', ')})` }"></span>{{ p.rotulo }}
-            </button>
-          </div>
+        <div v-if="PALETAS.length > 1" class="paletas" role="radiogroup" aria-label="Cores do app">
+          <button v-for="p in PALETAS" :key="p.id" type="button" role="radio" class="paleta" :aria-checked="paleta === p.id" :class="{ on: paleta === p.id }" :data-paleta-opcao="p.id" @click="definirPaleta(p.id)">
+            <span class="bolas" aria-hidden="true">
+              <span :style="{ background: (p.amostra || ['#1F1F1D', '#4A5BDB'])[0] }"></span><span :style="{ background: (p.amostra || ['#1F1F1D', '#4A5BDB'])[1] }"></span>
+              <Check v-if="paleta === p.id" class="marca" :size="11" :stroke-width="3" />
+            </span>
+            <span class="nome-paleta">{{ p.rotulo }}</span>
+          </button>
         </div>
       </div>
     </div>
@@ -142,11 +141,21 @@ async function salvarInicio() {
 .segmentos button { flex: 1; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 0; border-radius: 9px; background: none; color: var(--cor-texto-suave); font: 600 12.5px var(--fonte-texto); cursor: pointer; white-space: nowrap; }
 .segmentos button.on { background: var(--cor-interface, var(--cor-primaria)); color: #fff; }
 .segmentos.peq button { min-height: 28px; font-size: 11.5px; padding: 0 6px; gap: 4px; }
-/* Cores: mesmo seletor segmentado do Tema; a bolinha mostra a paleta e o escolhido fica na cor de interface. */
-.segmentos.cores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.segmentos.cores button { padding: 0 4px; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.segmentos.cores .amostra { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--cor-texto) 25%, transparent); }
-.segmentos.cores button.on .amostra { border-color: rgba(255, 255, 255, 0.7); }
+/* Aparência: título com Claro/Escuro/Auto no canto; cores em cartões (duas bolinhas = fundo e destaque da paleta) */
+.apar-cab { display: flex; align-items: center; gap: 10px; }
+.apar-cab b { flex: 1; min-width: 0; font-size: 13.5px; }
+.segmentos.modo { flex: none; }
+.segmentos.modo button { flex: none; min-width: 44px; }
+.paletas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.paleta { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 12px; border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: var(--cor-texto-suave); font: 600 11.5px var(--fonte-texto); cursor: pointer; }
+.paleta:hover { background: var(--cor-realce); }
+.paleta.on { border-color: var(--cor-interface, var(--cor-primaria)); box-shadow: 0 0 0 1px var(--cor-interface, var(--cor-primaria)); color: var(--cor-texto); }
+.bolas { position: relative; display: inline-flex; }
+.bolas > span { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--cor-fundo); box-shadow: 0 0 0 1px color-mix(in srgb, var(--cor-texto) 22%, transparent); }
+.bolas > span + span { margin-left: -7px; }
+.marca { position: absolute; right: -7px; bottom: -4px; width: 15px; height: 15px; padding: 2px; border-radius: 50%; background: var(--cor-interface, var(--cor-primaria)); color: #fff; }
+.nome-paleta { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paleta:focus-visible, .segmentos button:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
 .retangulo .conf-linha { gap: 4px; }
 .ret-acoes { display: flex; gap: 8px; }
 .ret-acoes select { flex: 1; min-height: 38px; border-radius: 10px; border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: var(--cor-texto); font: 500 13px var(--fonte-texto); padding: 0 8px; }

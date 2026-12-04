@@ -1,5 +1,13 @@
 [
   {
+    "versao": "1.5.1",
+    "data": "2026-12-04",
+    "resumo": "Aparência mais simples: claro, escuro ou automático e as cores do app num bloco só.",
+    "itens": [
+      "Perfil › Aparência: Claro, Escuro ou Auto ficam ao lado do título. As cores Padrão, Violeta, Caldeirão e Sereno aparecem logo abaixo, em cartões."
+    ]
+  },
+  {
     "versao": "1.5",
     "data": "2026-12-04",
     "resumo": "Tela de entrada nova, com a esfera do Dagda e seu nome, três opções de cores e avisos em destaque no alto da tela.",
@@ -9,17 +17,6 @@
       "Perfil › Aparência: além do tema claro ou escuro, escolha as cores Padrão, Violeta, Sereno ou Caldeirão.",
       "Avisos aparecem num quadro no alto da tela ao tocar na foto. No celular, o menu Mais fica logo atrás e tem um botão Avisos no topo.",
       "A esfera da entrada segue a sua escolha em Animações, também antes de entrar."
-    ]
-  },
-  {
-    "versao": "1.4.3.1",
-    "data": "2026-11-14",
-    "resumo": "Primeiro acesso pelo Google mais direto, tela de cadastro mais limpa e a opção de começar do zero para quem perdeu a senha e o código.",
-    "itens": [
-      "Entrar com Google numa conta sem backup abre direto o cadastro. Depois dele, o primeiro backup já fica guardado na sua conta, criptografado.",
-      "Tela de novo acesso com menos texto: as explicações ficam no \"?\" ao lado do título.",
-      "Esqueci a senha › Começar do zero: para quem perdeu a senha e o código de recuperação. Apaga os dados deste aparelho, com alerta e confirmação. O Dagda não guarda cópia em servidor.",
-      "Na recuperação pelo Google, \"Não lembro a senha deste backup\" leva a um cadastro novo."
     ]
   }
 ]
