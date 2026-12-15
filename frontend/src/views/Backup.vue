@@ -1,7 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { ChevronRight, Info, ShieldCheck, TriangleAlert, Undo2 } from 'lucide-vue-next';
+import { ArrowLeft, ChevronRight, Info, ShieldCheck, TriangleAlert, Undo2 } from 'lucide-vue-next';
 import AjudaSecao from '../components/AjudaSecao.vue';
 import ListaBackups from '../components/ListaBackups.vue';
 import RestaurarBackupModal from '../components/RestaurarBackupModal.vue';
@@ -19,13 +19,17 @@ import { conectarNuvem, desconectarNuvem } from '../services/nuvem/index.js';
 import { estadoArmazenamento, riscoArmazenamento } from '../services/armazenamento.js';
 import { avisar } from '../services/avisos.js';
 
-// `embutido`: usada dentro de Dados e backup (sem título próprio).
-defineProps({ embutido: { type: Boolean, default: false } });
+// `embutido`: usada dentro de Dados e backup; no painel lateral, o fluxo ocupa o próprio painel.
+const props = defineProps({ embutido: { type: Boolean, default: false }, fluxo: { type: String, default: '' } });
+const emit = defineEmits(['navegar']);
 const route = useRoute();
 const msg = ref(''); const erro = ref('');
 const destacar = computed(() => route.query.fazer === '1' || backupDevido());
 const janela = ref('');
+const fluxoAnterior = ref('');
 const provedorDaLista = ref('');
+watch(() => props.fluxo, (v) => { janela.value = v || ''; }, { immediate: true });
+const tituloFluxo = computed(() => ({ salvar: 'Fazer backup', restaurar: 'Restaurar', copias: 'Cópias guardadas' }[janela.value] || 'Backup'));
 const listaNuvem = ref([]);
 const listaCarregada = ref(false);
 const trabalhando = ref(false);
@@ -43,12 +47,24 @@ function abrirJanela(tipo) {
   erro.value = '';
   msg.value = '';
   janela.value = tipo;
+  if (props.embutido) emit('navegar', tipo);
 }
 function fecharJanela() {
   if (!emOperacao.value) {
     janela.value = '';
+    fluxoAnterior.value = '';
     erro.value = '';
+    if (props.embutido) emit('navegar', '');
   }
+}
+function voltarFluxo() {
+  if (janela.value === 'copias' && fluxoAnterior.value) {
+    janela.value = fluxoAnterior.value;
+    fluxoAnterior.value = '';
+    if (props.embutido) emit('navegar', janela.value);
+    return;
+  }
+  fecharJanela();
 }
 
 async function executar(fn, ok) {
@@ -101,11 +117,12 @@ const copiaEm = ref(null);
 async function abrirArquivo(arquivo) {
   const lido = await executar(() => lerArquivo(arquivo));
   if (lido) {
-    fecharJanela();
+    if (!props.embutido) fecharJanela();
     arq.value = lido;
   }
 }
 async function abrirCopias(id) {
+  fluxoAnterior.value = janela.value;
   abrirJanela('copias');
   provedorDaLista.value = id;
   listaNuvem.value = [];
@@ -116,7 +133,7 @@ async function abrirCopias(id) {
     listaNuvem.value = await listarBackupsNuvem(id, { restaurar: true });
     listaCarregada.value = true;
   } catch (e) {
-    if (e.codigo === 'cancelado') janela.value = '';
+    if (e.codigo === 'cancelado') fecharJanela();
     else erro.value = e.message;
   } finally {
     trabalhando.value = false;
@@ -125,7 +142,7 @@ async function abrirCopias(id) {
 async function escolherDaNuvem(item) {
   const lido = await executar(() => abrirBackupNuvem(provedorDaLista.value, item));
   if (lido) {
-    fecharJanela();
+    if (!props.embutido) fecharJanela();
     arq.value = lido;
   }
 }
@@ -161,6 +178,7 @@ onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
 
 <template>
   <div class="pagina" :class="{ embutido }">
+    <template v-if="!(embutido && fluxo)">
     <h1 v-if="!embutido" class="titulo-pagina">Dados e backup</h1>
     <h3 v-else class="titulo-secao">Backup</h3>
 
@@ -220,7 +238,7 @@ onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
       <p class="dica detalhe">Proteção contra limpeza do navegador: <b>{{ estadoArmazenamento.persistente === true ? 'ativa' : estadoArmazenamento.persistente === false ? 'não concedida' : 'indisponível' }}</b><span v-if="estadoArmazenamento.usoMB != null"> · {{ estadoArmazenamento.usoMB }} MB em uso</span>.</p>
     </details>
 
-    <Modal :aberto="!!janela" :titulo="janela === 'salvar' ? 'Fazer backup' : janela === 'copias' ? 'Cópias guardadas' : 'Restaurar'" @fechar="fecharJanela">
+    <Modal v-if="!embutido" :aberto="!!janela" :titulo="janela === 'salvar' ? 'Fazer backup' : janela === 'copias' ? 'Cópias guardadas' : 'Restaurar'" @fechar="fecharJanela">
       <div class="conteudo-janela">
         <p v-if="erro" class="faixa erro" role="alert"><TriangleAlert :size="18" />{{ erro }}</p>
         <p v-if="emOperacao" class="dica" role="status">Conferindo a operação… aguarde.</p>
@@ -237,6 +255,28 @@ onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
         </template>
       </div>
     </Modal>
+    </template>
+    <section v-else class="backup-fluxo" :aria-label="tituloFluxo">
+      <div class="cabecalho-fluxo">
+        <button type="button" class="voltar-fluxo" aria-label="Voltar para Dados e backup" @click="voltarFluxo"><ArrowLeft :size="18" :stroke-width="2" /></button>
+        <h2>{{ tituloFluxo }}</h2>
+      </div>
+      <div class="conteudo-janela">
+        <p v-if="erro" class="faixa erro" role="alert"><TriangleAlert :size="18" />{{ erro }}</p>
+        <p v-if="emOperacao" class="dica" role="status">Conferindo a operação… aguarde.</p>
+        <OrigemBackup v-if="janela === 'salvar'" modo="salvar" :ocupado="emOperacao" sub-aparelho="baixar o arquivo .sfin" @aparelho="salvarAparelho" @nuvem="salvarNuvem" />
+        <template v-else-if="janela === 'restaurar'">
+          <OrigemBackup modo="restaurar" :ocupado="emOperacao" @arquivo="abrirArquivo" @nuvem="abrirCopias" />
+          <button v-if="copiaEm" type="button" class="botao" :disabled="emOperacao" @click="desfazer"><Undo2 :size="16" /> Desfazer última restauração ({{ fmt(copiaEm) }})</button>
+        </template>
+        <template v-else-if="janela === 'copias'">
+          <p class="dica">{{ PROVEDORES[provedorDaLista]?.nome }}. Selecione uma cópia para conferir antes de restaurar.</p>
+          <ListaBackups v-if="listaNuvem.length" :itens="listaNuvem" :ocupado="emOperacao" :permitir-excluir="provedorDaLista === 'google'" @selecionar="escolherDaNuvem" @excluir="excluirCopia" />
+          <p v-else-if="listaCarregada" class="dica" role="status">Nenhuma cópia guardada neste serviço.</p>
+          <button v-if="erro && !listaCarregada" type="button" class="botao" :disabled="emOperacao" @click="abrirCopias(provedorDaLista)">Tentar novamente</button>
+        </template>
+      </div>
+    </section>
     <RestaurarBackupModal :arquivo="arq" :executando="trabalhando" :erro-executar="erro" permitir-mesclar @fechar="arq = null; erro = ''" @restaurar="restaurarAgora" />
   </div>
 </template>
@@ -244,6 +284,11 @@ onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
 <style scoped>
 .pagina { padding: 0 0 var(--espaco-fim); max-width: 640px; margin: 0 auto; display: grid; gap: 12px; }
 .pagina.embutido { padding: 0; max-width: none; margin: 0; }
+.backup-fluxo { display: grid; gap: 14px; }
+.cabecalho-fluxo { display: flex; align-items: center; gap: 10px; }
+.cabecalho-fluxo h2 { flex: 1; min-width: 0; margin: 0; font: 600 16px var(--fonte-display); }
+.voltar-fluxo { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--cor-realce); color: var(--cor-texto); cursor: pointer; }
+.voltar-fluxo:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
 .titulo-pagina { font-family: var(--fonte-display); font-size: 22px; margin: 0; text-align: center; }
 .titulo-secao { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--cor-texto-suave); }
 .grupo { border: 1px solid var(--cor-borda); border-radius: 20px; background: var(--cor-fundo-elevado); overflow: hidden; }
