@@ -5,7 +5,7 @@ import { confirmar as confirmarApp } from '../services/confirmar.js';
 // Seções: perfil · financas · reserva · dados-backup · seguranca · configuracoes · notificacoes · sobre. Este arquivo guarda
 // a lógica de todas e mostra só a da rota. As rotas antigas (/perfil, /configuracoes, /backup) redirecionam (ver router.js).
 // Nome, e-mail e foto ficam só neste aparelho (services/perfil.js); senha: PUT /api/auth/senha (web) ou senha de acesso (PWA).
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import {
   Pencil, KeyRound, ShieldCheck, Lock, CalendarClock, Tags, Gauge as GaugeIcon, ListChecks, FileUp, BookOpen, Heart, RotateCcw, RefreshCw, Bell,
@@ -48,6 +48,8 @@ import { lerInicio, gravarInicio, descreverInicio, intervaloDoMes } from '../uti
 const propsPerfil = defineProps({ secaoFixa: { type: String, default: '' }, embutido: { type: Boolean, default: false } });
 const secao = computed(() => String(propsPerfil.secaoFixa || route.params.secao || 'perfil'));
 const tituloSecao = computed(() => (SECOES.find((x) => x.id === secao.value) || SECOES[0]).rotulo);
+const backupFluxo = ref('');
+watch(secao, (v) => { if (v !== 'dados-backup') backupFluxo.value = ''; });
 
 // ---- 1. Perfil ----
 const conta = ref({ nome: '', email: '' });
@@ -340,8 +342,8 @@ async function recGuardado() { await confirmarCodigoGuardado(); recPendente.valu
 
     <!-- 3. Dados e backup -->
     <section v-if="secao === 'dados-backup'" id="dados-backup" class="secao" aria-labelledby="h-dados">
-      <h2 id="h-dados">Dados e backup</h2>
-      <CardPadrao>
+      <h2 v-if="!backupFluxo" id="h-dados">Dados e backup</h2>
+      <CardPadrao v-if="!backupFluxo">
         <div class="linhas">
           <button type="button" class="linha atalho" @click="router.push('/importar')">
             <span class="quadro"><FileUp :size="20" :stroke-width="1.8" /></span>
@@ -350,8 +352,8 @@ async function recGuardado() { await confirmarCodigoGuardado(); recPendente.valu
           </button>
         </div>
       </CardPadrao>
-      <Backup embutido />
-      <CardPadrao v-if="resetDisponivel()">
+      <Backup embutido :fluxo="backupFluxo" @navegar="backupFluxo = $event" />
+      <CardPadrao v-if="!backupFluxo && resetDisponivel()">
         <button type="button" class="linha atalho perigo" data-apagar @click="apagarAberto = true">
           <span class="quadro"><Trash2 :size="20" :stroke-width="1.8" /></span>
           <span class="texto"><b>Apagar dados e redefinir o app</b><small>apaga tudo deste aparelho e volta à tela de boas-vindas</small></span>
