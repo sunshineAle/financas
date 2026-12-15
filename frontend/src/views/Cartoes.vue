@@ -220,9 +220,11 @@ function lancarCompra() { compraEditando.value = null; compraAberta.value = true
 function editarCompra(l) { compraEditando.value = l; compraAberta.value = true; }
 async function compraSalva() { compraAberta.value = false; await carregarCartoes(); }
 const removendo = ref(null);
-async function removerCompra() {
+async function removerCompra(escopo = 'compra') {
   const l = removendo.value; if (!l) return;
-  await pedir(`/api/cartoes/${cartao.value.id}/lancamentos/${l.compraId}`, { method: 'DELETE' });
+  const base = `/api/cartoes/${cartao.value.id}/lancamentos/${l.compraId}`;
+  const url = escopo === 'parcela' ? `${base}/parcela/${l.parcelaNumero}` : base;
+  await pedir(url, { method: 'DELETE' });
   removendo.value = null;
   await carregarCartoes();
 }
@@ -550,13 +552,22 @@ onMounted(() => { if (props.fluxo || route.query.novo === '1') abrirNovo(); carr
     <CartaoPagarModal :aberto="pagarAberto" :cartao="cartao" :chave="pagarChave" :total="pagarTotal" :contas="contas" @fechar="pagarAberto = false" @salvo="pagamentoSalvo" />
     <CartaoCompraModal :aberto="compraAberta" :cartao="cartao" :editando="compraEditando" @fechar="compraAberta = false" @salvo="compraSalva" />
 
-    <Modal :aberto="!!removendo" titulo="Remover compra" tema="saida" @fechar="removendo = null">
+    <Modal :aberto="!!removendo" titulo="Remover lançamento" tema="saida" @fechar="removendo = null">
       <div v-if="removendo" class="formulario">
-        <p>Remover <strong>{{ removendo.descricao }}</strong><template v-if="removendo.totalParcelas > 1"> e as {{ removendo.totalParcelas }} parcelas</template>?</p>
-        <div class="acoes-form">
-          <button type="button" class="perigo-btn" @click="removerCompra">Remover</button>
-          <button type="button" class="sec" @click="removendo = null">Cancelar</button>
-        </div>
+        <template v-if="removendo.totalParcelas > 1">
+          <p>Você pode remover só a parcela <strong>{{ removendo.parcelaNumero }}/{{ removendo.totalParcelas }}</strong> de <strong>{{ removendo.descricao }}</strong> e manter as demais, ou excluir a compra inteira.</p>
+          <div class="acoes-form">
+            <button type="button" class="sec" @click="removerCompra('parcela')">Só esta parcela</button>
+            <button type="button" class="perigo-btn" @click="removerCompra('compra')">Compra inteira ({{ removendo.totalParcelas }} parcelas)</button>
+          </div>
+        </template>
+        <template v-else>
+          <p>Remover <strong>{{ removendo.descricao }}</strong>?</p>
+          <div class="acoes-form">
+            <button type="button" class="perigo-btn" @click="removerCompra">Remover</button>
+            <button type="button" class="sec" @click="removendo = null">Cancelar</button>
+          </div>
+        </template>
       </div>
     </Modal>
 
