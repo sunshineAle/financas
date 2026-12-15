@@ -320,7 +320,7 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
     const ex = lancs.find((e) => !consumidos.has(e.id) && e.id_externo && e.id_externo.endsWith(`:${cartao.id}:${l.fitid}`));
     if (ex) { consumidos.add(ex.id); casamento.set(l.idx, { e: ex, tipo: 'duplicada' }); }
   });
-  // Parcelas: n/N casa com a parcela n de uma compra de N parcelas já registrada (mesma fatura ou ±5 dias)
+  // Parcelas: n/N casa com a parcela n de uma compra de N parcelas já registrada (mesma fatura ou datas de origem ajustadas).
   compras.filter((l) => !casamento.has(l.idx)).forEach((l) => {
     const p = parcelaDe(l);
     if (!p) return;
@@ -331,10 +331,14 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
         e, sim: T.semelhanca(p.base, e.descricao),
         naFatura: !!fatura && chaveDe(e) === fatura,
         perto: Math.abs(T.diasEntre(dataParcela(e), l.data)) <= JANELA_DIAS || Math.abs(T.diasEntre(e.data_compra, l.data)) <= JANELA_DIAS,
+        dataAjustada: Math.abs(T.diasEntre(e.data_compra, l.data)) <= 40,
         tol: dentroDaTolerancia(e.valor, valor),
       }))
-      .filter((c) => (c.naFatura || c.perto) && (c.sim >= 0.34 || c.tol))
-      .sort((a, b) => b.sim - a.sim || (b.tol ? 1 : 0) - (a.tol ? 1 : 0));
+      // A data original da compra em faturas do banco pode diferir da data_compra ajustada
+      // pelo app para encaixar a primeira importação no ciclo correto. Aceita até 40 dias
+      // apenas quando parcela, valor e descrição identificam a mesma compra.
+      .filter((c) => (c.naFatura || c.perto || (c.dataAjustada && c.sim >= 0.65 && c.tol)) && (c.sim >= 0.34 || c.tol))
+      .sort((a, b) => Number(b.naFatura) - Number(a.naFatura) || b.sim - a.sim || (b.tol ? 1 : 0) - (a.tol ? 1 : 0));
     if (!cands.length) return;
     const c = cands[0];
     consumidos.add(c.e.id);

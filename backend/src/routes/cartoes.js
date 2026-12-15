@@ -709,6 +709,20 @@ router.post('/:id/lancamentos/:compraId/credito', (req, res) => {
   }
 });
 
+// Remove só uma parcela da compra, preservando as demais (inclusive as já pagas).
+router.delete('/:id/lancamentos/:compraId/parcela/:numero', (req, res) => {
+  const cartao = buscarCartao(req, res);
+  if (!cartao) return;
+  const numero = Number(req.params.numero);
+  if (!Number.isInteger(numero) || numero < 1 || numero > MAX_PARCELAS) return res.status(400).json({ erro: 'Número de parcela inválido.' });
+  const parcela = db.prepare(
+    'SELECT id FROM lancamentos_cartao WHERE cartao_id = ? AND compra_id = ? AND usuario_id = ? AND parcela_numero = ? AND excluido_em IS NULL'
+  ).get(cartao.id, req.params.compraId, req.usuario.id, numero);
+  if (!parcela) return res.status(404).json({ erro: 'Parcela não encontrada.' });
+  dados.excluir('lancamentos_cartao', parcela.id);
+  res.json({ ok: true, parcelaRemovida: numero });
+});
+
 router.delete('/:id/lancamentos/:compraId', (req, res) => {
   const cartao = buscarCartao(req, res);
   if (!cartao) return;
