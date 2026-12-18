@@ -377,7 +377,7 @@ async function restaurarAgora() {
     const podeReusar = arquivo.value.cifrado && !codigoValido(senhaBackup.value) && !validarNovaSenha(senhaBackup.value);
     await guardarMestraParaAdotar(dados);
     await restaurar(dados, 'substituir');
-    Object.assign(perfil, { nome, email: '', foto: '', cor: 'azul', ...(dados.perfil || {}), nome });
+    Object.assign(perfil, { nome, email: '', foto: '', cor: 'azul', figurinha: '', ...(dados.perfil || {}), nome });
     localStorage.setItem('sf:perfil', JSON.stringify({ ...perfil }));
     if (podeReusar) {
       // Preserva a chave do backup e o código de recuperação, com a mesma senha que acabou de abrir o arquivo.

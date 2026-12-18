@@ -2,6 +2,7 @@
 //   const lista = aplicarOrdem('contas', dadosDoServidor);            // aplica a ordem salva (itens novos vão para o fim)
 //   contas.value = moverItem('contas', contas.value, de, para);        // move, SALVA e devolve a nova lista
 // Chaves em uso: 'contas' | 'cartoes'. Gravação ao vivo no localStorage ('sf:ordem:<chave>'); sem localStorage, ignora.
+export const CHAVES_ORDEM = ['contas', 'cartoes'];
 const CHAVE = (k) => `sf:ordem:${k}`;
 const idDe = (x) => String(x && typeof x === 'object' ? x.id : x);
 

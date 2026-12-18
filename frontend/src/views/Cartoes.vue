@@ -33,6 +33,7 @@ import CartaoCompraModal from '../components/CartaoCompraModal.vue';
 import CartaoPagarModal from '../components/CartaoPagarModal.vue';
 import Valor from '../components/Valor.vue';
 import { corDoBanco, corPorNome } from '../utils/corBanco.js';
+import { corDoProduto } from '../utils/corCartao.js';
 import { mes, ano, anoInteiro, periodo, MESES } from '../services/mes.js';
 
 const router = useRouter();
@@ -82,7 +83,10 @@ async function carregarCartoes() {
     coresBanco[k.id] = k.cor || await corDoBanco(k.nome, k.icone);
   });
 }
-const corDe = (c) => c.cor || coresBanco[c.id] || corPorNome(c.nome);
+// Cor do card: 1) cor escolhida à mão no cadastro (só existe quando a instituição não foi reconhecida);
+// 2) cor fiel da linha do cartão (Elite, Ultravioleta, Black…; utils/corCartao.js); 3) cor do banco.
+const corManual = (c) => !!c.cor && !String(c.icone || '').startsWith('banco:');
+const corDe = (c) => (corManual(c) ? c.cor : corDoProduto(c.nome)?.cor || c.cor || coresBanco[c.id] || corPorNome(c.nome));
 
 // Cache de extratos por cartão e fatura (gráficos, parcelamentos e extrato do mês usam o mesmo)
 const cache = new Map();
@@ -310,11 +314,12 @@ watch(() => [formulario.value.nome, formulario.value.icone], ([nome, icone]) => 
   if (!bandeiraTocada) formulario.value.bandeira = sugerirBandeira(nome, icone);
 });
 const fmtTaxa = (v) => `${Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`;
-// Linha do nome abaixo do carrossel: "Renner · Cartão de loja · uso restrito à loja", "Sparcelado · Crediário · 4,9% a.m."
-const detalhesTipo = (c) => {
-  const p = [c.tipoCreditoRotulo || 'Cartão de crédito'];
-  if (c.tipoCredito === 'loja' && !c.bandeira) p.push('uso restrito à loja'); // seção 18: com bandeira, aceito em qualquer lugar
-  if (c.taxaJuros > 0) p.push(`${fmtTaxa(c.taxaJuros)} a.m.`);
+// Linha abaixo do carrossel: só o que não aparece no cartão ("Juros 4,9% a.m. · Paga pela Inter").
+const detalhesFora = (c) => {
+  const p = [];
+  if (c.taxaJuros > 0) p.push(`Juros ${fmtTaxa(c.taxaJuros)} a.m.`);
+  if (c.contaNome) p.push(`Paga pela ${c.contaNome}`);
+  if (c.origem === 'conectada') p.push('Conectado');
   return p.join(' · ');
 };
 const nomeBandeira = (b) => BANDEIRAS.find((x) => x.id === b)?.rotulo || '';
@@ -428,10 +433,9 @@ onMounted(() => { if (props.fluxo || route.query.novo === '1') abrirNovo(); carr
 
       <template v-if="cartao && !pilha">
         <transition name="troca" mode="out-in">
-          <div :key="cartao.id" class="nome-fora">
-            <strong>{{ cartao.nome }}</strong>
-            <IconeBandeira v-if="cartao.bandeira" class="band-nome" :bandeira="cartao.bandeira" :tamanho="14" colorido />
-            <span>{{ detalhesTipo(cartao) }}<template v-if="cartao.contaNome"> · paga pela {{ cartao.contaNome }}</template><template v-if="cartao.origem === 'conectada'"> · conectado</template></span>
+          <!-- O nome e o tipo já estão no próprio cartão; aqui ficam só os detalhes que não aparecem nele. -->
+          <div v-if="detalhesFora(cartao)" :key="cartao.id" class="nome-fora">
+            <span>{{ detalhesFora(cartao) }}</span>
           </div>
         </transition>
 

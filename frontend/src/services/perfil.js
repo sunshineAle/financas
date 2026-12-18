@@ -1,6 +1,7 @@
 // Dados de perfil guardados NESTE aparelho (o backend ainda não tem rota para editar nome/e-mail nem foto):
-// nome e e-mail de exibição, foto (miniatura em JPEG) e cor do avatar. Tudo em localStorage, com try/catch.
+// nome e e-mail de exibição, foto (miniatura em JPEG), figurinha e cor do avatar. Vão no backup (services/backup.js). Tudo em localStorage, com try/catch.
 import { reactive, watch } from 'vue';
+import { Cat, Dog, Bird, Rabbit, Fish, Turtle, Squirrel, Snail, Leaf, Flower2, Sun, Moon, Mountain, Rocket, Coffee, Music, Palette, Gamepad2, Crown, Gem } from 'lucide-vue-next';
 
 const CHAVE = 'sf:perfil';
 
@@ -12,6 +13,21 @@ export const CORES_AVATAR = [
   { id: 'carmim', rotulo: 'Carmim', de: 'var(--cor-saida)', ate: 'var(--cor-alerta)' },
 ];
 
+// Figurinhas: alternativa à foto para quem não quer usar foto (desenho branco sobre o degradê da cor escolhida).
+export const FIGURINHAS = [
+  { id: 'gato', rotulo: 'Gato', icone: Cat }, { id: 'cachorro', rotulo: 'Cachorro', icone: Dog },
+  { id: 'passaro', rotulo: 'Pássaro', icone: Bird }, { id: 'coelho', rotulo: 'Coelho', icone: Rabbit },
+  { id: 'peixe', rotulo: 'Peixe', icone: Fish }, { id: 'tartaruga', rotulo: 'Tartaruga', icone: Turtle },
+  { id: 'esquilo', rotulo: 'Esquilo', icone: Squirrel }, { id: 'caracol', rotulo: 'Caracol', icone: Snail },
+  { id: 'folha', rotulo: 'Folha', icone: Leaf }, { id: 'flor', rotulo: 'Flor', icone: Flower2 },
+  { id: 'sol', rotulo: 'Sol', icone: Sun }, { id: 'lua', rotulo: 'Lua', icone: Moon },
+  { id: 'montanha', rotulo: 'Montanha', icone: Mountain }, { id: 'foguete', rotulo: 'Foguete', icone: Rocket },
+  { id: 'cafe', rotulo: 'Café', icone: Coffee }, { id: 'musica', rotulo: 'Música', icone: Music },
+  { id: 'arte', rotulo: 'Arte', icone: Palette }, { id: 'jogo', rotulo: 'Jogo', icone: Gamepad2 },
+  { id: 'coroa', rotulo: 'Coroa', icone: Crown }, { id: 'joia', rotulo: 'Joia', icone: Gem },
+];
+export const figurinhaDe = (id) => FIGURINHAS.find((f) => f.id === id) || null;
+
 function ler() {
   try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch { return {}; }
 }
@@ -21,9 +37,10 @@ export const perfil = reactive({
   email: inicial.email || '',
   foto: inicial.foto || '',
   cor: inicial.cor || 'azul',
+  figurinha: inicial.figurinha || '',
 });
 watch(perfil, () => {
-  try { localStorage.setItem(CHAVE, JSON.stringify({ nome: perfil.nome, email: perfil.email, foto: perfil.foto, cor: perfil.cor })); } catch { /* sem armazenamento */ }
+  try { localStorage.setItem(CHAVE, JSON.stringify({ nome: perfil.nome, email: perfil.email, foto: perfil.foto, cor: perfil.cor, figurinha: perfil.figurinha })); } catch { /* sem armazenamento */ }
 }, { deep: true });
 
 export const nomeExibido = (usuario) => perfil.nome || (usuario && (usuario.nome || usuario.email)) || '';

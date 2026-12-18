@@ -6,6 +6,7 @@ import { google } from './google.js';
 import { microsoft } from './microsoft.js';
 import { dropbox } from './dropbox.js';
 import { ErroNuvem } from './comum.js';
+import { registrarEnviado } from './conhecidos.js';
 
 export { ErroNuvem };
 export const PROVEDORES = { google, microsoft, dropbox };
@@ -62,6 +63,7 @@ export async function enviarParaNuvem(id, nome, texto, { manter = 10 } = {}) {
   const p = exigir(id);
   return operar(id, async () => {
     const enviado = await p.enviar(nome, texto);
+    registrarEnviado(enviado && enviado.id);
     if (id === 'google') {
       const { conferirEnvio, manterQuatroCopias } = await import('../protecaoBackups.js');
       await conferirEnvio(p, enviado, texto);

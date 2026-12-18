@@ -1,12 +1,13 @@
 <script setup>
 // Face do cartão / linha de crédito (REF-05): sempre em proporção de cartão real (1,586:1), fundo na cor do próprio cartão
 // (cartao.cor; fallback = prop `cor`, ex. cor do banco), logo ou iniciais GRANDES mesclados
-// (tom sobre tom) e cortados na borda direita, selo de tipo no canto superior esquerdo, Usado · Disponível · Total · % e barra fina, rodapé Fecha · Vence. Sem número do cartão e sem nome
-// (o nome fica fora do card, abaixo do carrossel).
+// (tom sobre tom) e cortados na borda direita, selo de tipo no canto superior esquerdo, Usado · Disponível · Total · % e barra fina e, no rodapé, o NOME do cartão em destaque
+// (como vem gravado no plástico). Fecha · Vence ficam só no card da fatura (antes apareciam nos dois). Sem número do cartão.
 import { computed, ref, onMounted } from 'vue';
 import { CreditCard, Store, ReceiptText } from 'lucide-vue-next';
 import IconeBandeira from './IconeBandeira.vue';
 import { bancoPorSlug, reconhecerBanco } from '../utils/catalogoBancos.js';
+import { corDoProduto } from '../utils/corCartao.js';
 
 const props = defineProps({
   cartao: { type: Object, required: true },
@@ -14,15 +15,15 @@ const props = defineProps({
 });
 
 import { moedaTotal } from '../services/privacidade.js';
-const moeda = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0);
-const dm = (iso) => { if (!iso) return '--/--'; const [, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}`; };
 
 const ehImagem = (i) => String(i || '').startsWith('data:image/');
 const imagem = computed(() => {
   const c = props.cartao;
   if (ehImagem(c.icone)) return c.icone;
   // logo do catálogo de instituições (escolhido no cadastro ou reconhecido pelo nome)
-  const b = String(c.icone || '').startsWith('banco:') ? bancoPorSlug(c.icone.slice(6)) : (!c.icone || c.icone === '💳') ? reconhecerBanco(c.nome) : null;
+  // sem banco no nome, a linha do cartão pode indicar o banco (ex.: "Elite Cashback Visa Signature" → Santander)
+  const doProduto = () => { const p = corDoProduto(c.nome); return p && p.banco ? bancoPorSlug(p.banco) : null; };
+  const b = String(c.icone || '').startsWith('banco:') ? bancoPorSlug(c.icone.slice(6)) : (!c.icone || c.icone === '💳') ? (doProduto() || reconhecerBanco(c.nome)) : null;
   if (b && (b.arquivos.icone || b.arquivos.iconeFundo)) return b.arquivos.icone || b.arquivos.iconeFundo;
   if (!c.icone || c.icone === '💳') return ehImagem(c.contaIcone) ? c.contaIcone : '';
   return '';
@@ -37,8 +38,9 @@ const iniciais = computed(() => {
   return (p.length > 1 ? p[0][0] + p[1][0] : nome.slice(0, 2)).toUpperCase();
 });
 
-// Cor do PRÓPRIO cartão (campo `cor` do cadastro); sem ela, a cor recebida em `cor` (fallback do banco); senão, neutro
-const fundo = computed(() => props.cartao.cor || props.cor || '#5b6076');
+// Cor calculada pela página (`cor`: escolha manual > cor fiel da linha do cartão > cor do banco); senão a do cadastro; senão, neutro
+const fundo = computed(() => props.cor || props.cartao.cor || '#5b6076');
+const nome = computed(() => String(props.cartao.nome || props.cartao.contaNome || '').trim());
 // Texto escuro em fundos muito claros (ex.: amarelo)
 const claro = computed(() => {
   const m = String(fundo.value).match(/#([0-9a-f]{6})|rgb\((\d+),\s*(\d+),\s*(\d+)\)/i);
@@ -93,8 +95,7 @@ onMounted(() => requestAnimationFrame(() => { pronto.value = true; }));
     </div>
 
     <div class="rodape">
-      <span>Fecha <b>{{ dm(cartao.faturaAberta?.fecha) }}</b></span>
-      <span>Vence <b>{{ dm(cartao.faturaAberta?.vence) }}</b></span>
+      <strong class="nome" :title="nome">{{ nome }}</strong>
     </div>
   </div>
 </template>
@@ -127,6 +128,7 @@ onMounted(() => requestAnimationFrame(() => { pronto.value = true; }));
 .sub { font-size: 12px; color: var(--txt-suave); }
 .barra { display: block; height: 5px; margin-top: 6px; border-radius: 99px; background: var(--tom); overflow: hidden; }
 .barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--txt), color-mix(in srgb, var(--txt) 45%, transparent)); transition: width var(--anim-lenta) var(--anim-curva-suave); }
-.rodape { position: relative; display: flex; justify-content: space-between; font-size: 12px; color: var(--txt-suave); }
-.rodape b { color: var(--txt); font-weight: 700; }
+.rodape { position: relative; display: flex; min-width: 0; }
+.rodape .nome { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--fonte-display); font-size: clamp(15px, 5.2cqw, 19px); font-weight: 700; letter-spacing: 0.01em; color: var(--txt); text-shadow: 0 1px 2px rgb(0 0 0 / 0.18); }
+.face.escuro .rodape .nome { text-shadow: none; }
 </style>

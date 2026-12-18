@@ -6,8 +6,10 @@ import { kvGet, kvSet, kvDel } from './idb.js';
 import { apelidoSalvo, senhaDaSessao, modoPWA, chaveMestraDaSessao, embrulhoSenha, embrulhoRecuperacao, desembrulharMestra, normalizarCodigo, codigoValido, adotarMestra } from './acesso.js';
 import { testarRecuperacaoIsolada } from './validacaoBackup.js';
 import { perfil } from './perfil.js';
+import { lerOrdem, salvarOrdem, CHAVES_ORDEM } from './ordem.js';
 import { avisar } from './avisos.js';
 import { PROVEDORES, estadoNuvem, nuvemConectada, enviarParaNuvem, listarNuvem, baixarDaNuvem } from './nuvem/index.js';
+import { registrarRestaurado } from './nuvem/conhecidos.js';
 
 const CFG = 'sf:backup:cfg';
 const ITER = 250000;
@@ -168,11 +170,39 @@ export async function abrirEnvelope(env, senha, capturarMestra) {
   return dados;
 }
 
+// ---- Preferências do aparelho que viajam no backup ----------------------------------------
+// Perfil (nome, foto, figurinha, cor do avatar) e a ordem das listas (Contas e Cartões) ficam no localStorage, fora do
+// banco; por isso vão num bloco próprio do backup e voltam ao restaurar (antes, a ordem e a cor se perdiam).
+function preferenciasDoAparelho(dados) {
+  const ordem = {};
+  CHAVES_ORDEM.forEach((k) => { const l = lerOrdem(k); if (l.length) ordem[k] = l; });
+  return { perfil: { ...toRaw(perfil), nome: perfil.nome || apelidoSalvo() || dados?.usuario?.nome || '' }, ordem };
+}
+// Substituir: o backup manda. Mesclar: só preenche o que este aparelho ainda não tem.
+export function aplicarPreferencias(dados, modo = 'substituir') {
+  if (!dados || typeof dados !== 'object') return;
+  const p = dados.perfil && typeof dados.perfil === 'object' ? dados.perfil : null;
+  if (p) {
+    ['nome', 'email', 'foto', 'cor', 'figurinha'].forEach((c) => {
+      if (typeof p[c] !== 'string') return;
+      if (modo === 'substituir' || !perfil[c] || (c === 'cor' && perfil.cor === 'azul')) perfil[c] = p[c];
+    });
+    try { localStorage.setItem('sf:perfil', JSON.stringify({ ...toRaw(perfil) })); } catch { /* sem armazenamento */ }
+  }
+  const o = dados.ordem && typeof dados.ordem === 'object' ? dados.ordem : null;
+  if (o) {
+    CHAVES_ORDEM.forEach((k) => {
+      if (!Array.isArray(o[k])) return;
+      if (modo === 'substituir' || !lerOrdem(k).length) salvarOrdem(k, o[k]);
+    });
+  }
+}
+
 // ---- Gerar e entregar ---------------------------------------------------------------------
 export async function gerarArquivo(opcoes) {
   const dados = await exportarDados();
   // O nome e as preferências de exibição viajam DENTRO do conteúdo cifrado, nunca no cabeçalho.
-  dados.perfil = { ...perfil, nome: perfil.nome || apelidoSalvo() || dados.usuario?.nome || '' };
+  Object.assign(dados, preferenciasDoAparelho(dados));
   const texto = await empacotar(dados, opcoes);
   return { nome: nomeDoArquivo(), blob: new Blob([texto], { type: 'application/octet-stream' }), tamanho: texto.length };
 }
@@ -270,14 +300,19 @@ export async function enviarNuvem(id) {
 }
 export const listarBackupsNuvem = (id, opcoes) => listarNuvem(id, opcoes);
 // Baixa o item escolhido e entrega no mesmo formato de lerArquivo (env, cifrado...), para seguir o fluxo de prévia/restauração.
+// A cópia da nuvem aberta por último: se for restaurada, fica registrada como conhecida (ver nuvem/conhecidos.js).
+let pendenteNuvem = null;
 export async function abrirBackupNuvem(id, item) {
   const texto = await baixarDaNuvem(id, item);
-  return lerArquivo(new File([texto], item.nome, { type: 'application/octet-stream' }));
+  const lido = await lerArquivo(new File([texto], item.nome, { type: 'application/octet-stream' }));
+  pendenteNuvem = item;
+  return lido;
 }
 export { PROVEDORES, estadoNuvem, nuvemConectada };
 
 // ---- Restaurar ------------------------------------------------------------------------------
 export async function lerArquivo(file) {
+  pendenteNuvem = null;
   const texto = await file.text();
   const env = lerEnvelope(texto);
   return { env, cifrado: estaCifrado(env), nome: file.name, tamanho: file.size };
@@ -292,6 +327,7 @@ export async function previa(env, senha) {
 
 export async function guardarCopiaDeSeguranca() {
   const dados = await exportarDados();
+  Object.assign(dados, preferenciasDoAparelho(dados));
   const ok = await kvSet('copia-seguranca', { em: new Date().toISOString(), dados });
   return ok;
 }
@@ -317,13 +353,18 @@ export async function restaurar(dados, modo = 'substituir') {
   ocupado.value = true;
   try {
     if (modo === 'substituir') await guardarCopiaDeSeguranca().catch(() => {});
-    return await aplicar(dados, modo);
+    const r = await aplicar(dados, modo);
+    aplicarPreferencias(dados, modo);
+    if (pendenteNuvem) { registrarRestaurado(pendenteNuvem); pendenteNuvem = null; }
+    return r;
   } finally { ocupado.value = false; }
 }
 export async function desfazerRestauracao() {
   const c = await kvGet('copia-seguranca');
   if (!c) throw new Error('Não há cópia de segurança guardada.');
-  return aplicar(c.dados, 'substituir');
+  const r = await aplicar(c.dados, 'substituir');
+  aplicarPreferencias(c.dados, 'substituir');
+  return r;
 }
 
 // ---- Lembrete -------------------------------------------------------------------------------
@@ -364,10 +405,13 @@ export function iniciarLembrete() {
   ligado = true;
   carregarPasta().catch(() => {});
   setTimeout(verificarLembrete, 2500);
+  // Backup mais recente de outro aparelho no Google Drive (anotação 116): confere ao abrir e ao voltar ao app.
+  const conferirNuvem = () => import('./backupMaisNovo.js').then((m) => m.conferirAoAbrir()).catch(() => {});
+  setTimeout(conferirNuvem, 4000);
   setInterval(verificarLembrete, 30 * 60 * 1000);
   let ultimaVez = Date.now();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - ultimaVez > 600000) { ultimaVez = Date.now(); verificarLembrete(); }
+    if (document.visibilityState === 'visible' && Date.now() - ultimaVez > 600000) { ultimaVez = Date.now(); verificarLembrete(); conferirNuvem(); }
   });
 }
 

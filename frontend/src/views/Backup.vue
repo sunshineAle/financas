@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { ChevronRight, Info, ShieldCheck, TriangleAlert, Undo2 } from 'lucide-vue-next';
 import AjudaSecao from '../components/AjudaSecao.vue';
@@ -16,6 +16,7 @@ import {
   excluirBackupNuvem, PROVEDORES, estadoNuvem, enviarNuvem, listarBackupsNuvem, abrirBackupNuvem,
 } from '../services/backup.js';
 import { conectarNuvem, desconectarNuvem } from '../services/nuvem/index.js';
+import { sugestaoNuvem, sugestaoLigada, ligarSugestao, conferir as conferirMaisNovo } from '../services/backupMaisNovo.js';
 import { estadoArmazenamento, riscoArmazenamento } from '../services/armazenamento.js';
 import { avisar } from '../services/avisos.js';
 
@@ -156,7 +157,19 @@ async function desfazer() {
   erro.value = ''; trabalhando.value = true;
   try { await desfazerRestauracao(); await recarregarApp(); } catch (e) { erro.value = e.message; } finally { trabalhando.value = false; }
 }
-onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
+// Backup mais recente de outro aparelho (anotação 116): a sugestão traz a cópia; aqui ela abre direto na janela de restaurar.
+async function abrirSugestao() {
+  const { provedor, item } = sugestaoNuvem;
+  if (!item) return;
+  sugestaoNuvem.item = null; sugestaoNuvem.provedor = null;
+  provedorDaLista.value = provedor;
+  await escolherDaNuvem(item);
+}
+const avisarMaisNovo = ref(sugestaoLigada());
+function trocarAvisoMaisNovo() { ligarSugestao(avisarMaisNovo.value); }
+const conferirAgora = () => conferirMaisNovo({ manual: true, irParaRestaurar: abrirSugestao });
+onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); abrirSugestao(); });
+watch(() => sugestaoNuvem.item, (item) => { if (item) abrirSugestao(); });
 </script>
 
 <template>
@@ -198,12 +211,18 @@ onMounted(async () => { copiaEm.value = await temCopiaDeSeguranca(); });
         <button v-if="estadoNuvem[id].conectado" type="button" class="linha link" :disabled="emOperacao" @click="abrirCopias(id)">
           <span>Ver as cópias guardadas</span><ChevronRight :size="18" aria-hidden="true" />
         </button>
+        <label v-if="id === 'google' && estadoNuvem[id].conectado" class="linha" data-avisar-mais-novo><span>Avisar quando houver backup mais recente de outro aparelho</span>
+          <input v-model="avisarMaisNovo" type="checkbox" @change="trocarAvisoMaisNovo" />
+        </label>
       </div>
       <button v-if="estadoNuvem[id].conectado && !estadoNuvem[id].precisaReconectar" type="button" class="botao" :disabled="emOperacao" @click="desconectar(id)">Desconectar</button>
       <button v-else type="button" class="botao" :disabled="emOperacao" @click="conectar(id)">{{ estadoNuvem[id].precisaReconectar ? 'Reconectar' : 'Conectar' }}</button>
       <p v-if="estadoNuvem[id].precisaReconectar" class="dica">
         <button type="button" class="link-texto" :disabled="emOperacao" @click="desconectar(id)">Desconectar {{ provedor.nome }}</button>
       </p>
+      <template v-if="id === 'google' && estadoNuvem[id].conectado">
+        <button type="button" class="botao" :disabled="emOperacao" data-conferir-mais-novo @click="conferirAgora">Conferir backup mais recente</button>
+      </template>
       <p v-if="id === 'google'" class="faixa" data-drive-oculto>
         <Info :size="18" aria-hidden="true" />
         <span>As cópias novas ficam numa área oculta do Google Drive. O Dagda testa cada envio antes de remover cópias antigas para manter até quatro. Se o teste falhar, preserva as cópias existentes.</span>
