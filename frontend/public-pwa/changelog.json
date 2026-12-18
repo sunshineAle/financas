@@ -1,22 +1,23 @@
 [
   {
+    "versao": "1.5.2",
+    "data": "2026-12-18",
+    "resumo": "O backup agora guarda a cor do perfil e a ordem dos cartões, os cartões mostram o nome e a cor de verdade, e o app avisa quando há backup mais novo de outro aparelho no Google Drive.",
+    "itens": [
+      "Backup: a cor, a foto e a figurinha do perfil e a ordem das contas e dos cartões voltam ao restaurar.",
+      "Perfil: escolha uma figurinha no lugar da foto.",
+      "Cartões: o nome aparece em destaque no próprio cartão, e a cor segue o cartão de verdade (ex.: Santander Elite grafite, Nubank Ultravioleta quase preto). Fecha e Vence ficam só no card da fatura.",
+      "Google Drive: ao abrir o app, ele confere se há backup mais recente feito em outro aparelho e oferece restaurar. Liga e desliga em Dados e backup.",
+      "Regras: compras de cartão lançadas à mão também seguem as regras, e A revisar oferece aplicar as regras que você já tem.",
+      "Backup no painel do perfil abre no próprio painel, e as janelas não fecham mais ao selecionar texto e soltar fora delas."
+    ]
+  },
+  {
     "versao": "1.5.1",
     "data": "2026-12-04",
     "resumo": "Aparência mais simples: claro, escuro ou automático e as cores do app num bloco só.",
     "itens": [
       "Perfil › Aparência: Claro, Escuro ou Auto ficam ao lado do título. As cores Padrão, Violeta, Caldeirão e Sereno aparecem logo abaixo, em cartões."
-    ]
-  },
-  {
-    "versao": "1.5",
-    "data": "2026-12-04",
-    "resumo": "Tela de entrada nova, com a esfera do Dagda e seu nome, três opções de cores e avisos em destaque no alto da tela.",
-    "itens": [
-      "Entrada nova: a esfera mostra a saudação e o seu nome. Atalhos levam direto para uma tela depois de confirmar que é você. A biometria ou o PIN só são pedidos ao tocar em Acessar.",
-      "Primeiro acesso mais simples: Entrar com Google Drive, Restaurar meu Dagda ou Criar acesso novo.",
-      "Perfil › Aparência: além do tema claro ou escuro, escolha as cores Padrão, Violeta, Sereno ou Caldeirão.",
-      "Avisos aparecem num quadro no alto da tela ao tocar na foto. No celular, o menu Mais fica logo atrás e tem um botão Avisos no topo.",
-      "A esfera da entrada segue a sua escolha em Animações, também antes de entrar."
     ]
   }
 ]
