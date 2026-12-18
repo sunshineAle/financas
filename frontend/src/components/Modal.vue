@@ -10,6 +10,7 @@ import { watch, onUnmounted, ref, nextTick } from 'vue';
 import { X } from 'lucide-vue-next';
 import AjudaSecao from './AjudaSecao.vue';
 import { useArrastarParaFechar } from '../services/arrastarParaFechar.js';
+import { fecharNoFundo } from '../utils/fecharNoFundo.js';
 
 const props = defineProps({
   aberto: { type: Boolean, default: false },
@@ -20,6 +21,8 @@ const props = defineProps({
   camada: { type: Number, default: 0 }, // z-index acima do padrão (ex.: a confirmação fica por cima de outra janela)
 });
 const emit = defineEmits(['fechar']);
+// Clique fora fecha só se começou fora: arrastar para selecionar texto e soltar fora não fecha a janela.
+const fundo = fecharNoFundo(() => emit('fechar'));
 const caixa = ref(null);
 useArrastarParaFechar(caixa, () => emit('fechar')); // celular: arrastar a folha para baixo fecha
 let anterior = null;
@@ -96,7 +99,7 @@ onUnmounted(() => {
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="aberto" data-modal-ativo="true" :class="['fundo-modal', 'tema-' + tema]" :style="{ ...(altura ? { '--vv-h': altura + 'px', '--vv-top': topo + 'px' } : {}), ...(camada ? { zIndex: camada } : {}) }" @click.self="emit('fechar')">
+      <div v-if="aberto" data-modal-ativo="true" :class="['fundo-modal', 'tema-' + tema]" :style="{ ...(altura ? { '--vv-h': altura + 'px', '--vv-top': topo + 'px' } : {}), ...(camada ? { zIndex: camada } : {}) }" @pointerdown="fundo.inicio" @click="fundo.fim">
         <div ref="caixa" class="modal" role="dialog" aria-modal="true" :aria-label="titulo" tabindex="-1" :style="{ '--largura': largura + 'px' }">
           <span class="alca" aria-hidden="true"></span>
           <div class="cabecalho-modal">

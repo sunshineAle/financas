@@ -2,6 +2,7 @@
 // Primeiro acesso: convida a cadastrar a primeira conta e o primeiro cartão, em sequência, abrindo os formulários
 // que já existem (Contas e Cartoes montados só para isso, sem trocar de página). Só uma vez.
 import { ref, onMounted } from 'vue';
+import { fecharNoFundo } from '../utils/fecharNoFundo.js';
 import { Wallet } from 'lucide-vue-next';
 import Contas from '../views/Contas.vue';
 import Cartoes from '../views/Cartoes.vue';
@@ -12,6 +13,7 @@ const etapa = ref(''); // '' | 'conta' | 'cartao'
 let salvou = false;
 onMounted(() => { convite.value = primeiroCadastroPendente(); });
 function depois() { concluirPrimeiroCadastro(); convite.value = false; }
+const fundo = fecharNoFundo(depois);
 function comecar() { concluirPrimeiroCadastro(); convite.value = false; etapa.value = 'conta'; }
 function fim(salvo) {
   salvou = salvou || !!salvo;
@@ -23,7 +25,7 @@ function fim(salvo) {
 
 <template>
   <Teleport to="body">
-    <div v-if="convite" class="pc-fundo" @click.self="depois">
+    <div v-if="convite" class="pc-fundo" @pointerdown="fundo.inicio" @click="fundo.fim">
       <div class="pc-caixa" role="dialog" aria-modal="true" aria-labelledby="pc-titulo">
         <span class="pc-icone"><Wallet :size="24" :stroke-width="1.9" /></span>
         <h2 id="pc-titulo">Vamos começar?</h2>
