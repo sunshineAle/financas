@@ -194,7 +194,7 @@ async function salvarNoCartao() {
   try {
     const resposta = await pedir(`/api/cartoes/${x.cartaoId}/lancamentos`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ descricao: x.descricao, valor: Number(x.valor), parcelas: Number(x.parcelas) || 1, dataCompra: x.data, categoriaId: x.categoriaId === '' ? null : x.categoriaId }),
+      body: JSON.stringify({ descricao: x.descricao, valor: Number(x.valor), parcelas: Number(x.parcelas) || 1, dataCompra: x.data, categoriaId: x.categoriaId === '' ? null : x.categoriaId, subcategoria: x.categoriaId ? x.subcategoria || null : null }),
     });
     const dados = await resposta.json();
     if (!resposta.ok) { erro.value = dados.erro || 'Não foi possível lançar no cartão.'; return; }
@@ -247,7 +247,7 @@ function transferenciaFeita(t) {
     </template>
     <CampoCategoria v-if="f.tipo === 'saida'" v-model="f.categoriaId" tipo="saida" :tema="f.tipo" rotulo="Categoria de despesa" automatica="Pelas regras" />
     <CampoCategoria v-else v-model="f.categoriaReceita" tipo="entrada" :tema="f.tipo" rotulo="Categoria de entrada" automatica="Pelas regras" />
-    <CampoSubcategoria v-if="!usaCartao" v-model="f.subcategoria" :sugestoes="sugestoesSub" :tema="f.tipo" />
+    <CampoSubcategoria v-if="!usaCartao || f.categoriaId" v-model="f.subcategoria" :sugestoes="sugestoesSub" :tema="f.tipo" />
     <CampoIconeItem v-if="!usaCartao" v-model="f.icone" :tipo="f.tipo" :descricao="f.descricao" />
   </FormularioModal>
 

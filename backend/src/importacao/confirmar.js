@@ -190,6 +190,8 @@ function gravarConta(ctx, conta, linhas, corpo) {
       conta_id: conta.id, usuario_id: usuarioId, categoria_id: categoriaId, descricao: String(l.descricao).trim().slice(0, 200), valor, data: l.data,
       ...procedencia, categorizacao_automatica: categoriaId && l.categoriaAuto ? 1 : 0, origem: 'manual', id_externo: idExterno,
       categoria_receita: valor > 0 && l.categoriaReceita && receitasOk.has(String(l.categoriaReceita)) ? String(l.categoriaReceita) : receitaAplicada,
+      // Anotação 115: a regra que deu a categoria também grava a subcategoria e o ícone dela
+      ...require('../utils/regras').extrasDaRegra(procedencia.regra_id),
     });
     somarSaldo(conta, valor);
     if (categoriaId) dados.somar('categorias_orcamento', categoriaId, 'gasto_atual', Math.abs(valor));
@@ -354,6 +356,9 @@ function gravarFatura(ctx, cartao, linhas) {
     const n = p ? p.atual : 1;
     const { data: dataCompra, ajustada } = dataCompraNaFatura(cartao, fatura, l.data, n);
     if (ajustada) resultado.avisos.push(`"${descricao}": a data foi ajustada para cair na fatura ${fatura}.`);
+    // Anotação 115: se a categoria veio de uma regra, a subcategoria dela vem junto
+    const regraSub = categoriaId && !ehCredito ? require('../utils/regras').acharRegra(usuarioId, 'saida', { descricao, valor, contaId: null, cartaoId: cartao.id }) : null;
+    const subcategoria = regraSub && regraSub.categoria_id === categoriaId ? regraSub.subcategoria || null : null;
     const compraId = dados.novoId();
     const ultimaParcela = p && opcoes.projetarParcelas !== false ? p.total : n;
     let primeira = null;
@@ -361,7 +366,7 @@ function gravarFatura(ctx, cartao, linhas) {
       const rec = dados.inserir('lancamentos_cartao', {
         cartao_id: cartao.id, usuario_id: usuarioId, compra_id: compraId, descricao,
         valor: ehCredito ? -Math.abs(valor) : Math.abs(valor), data_compra: dataCompra, parcela_numero: k, total_parcelas: p ? p.total : 1,
-        categoria_id: categoriaId, id_externo: k === n ? idExterno : null,
+        categoria_id: categoriaId, subcategoria, id_externo: k === n ? idExterno : null,
         // crédito: pagamento adiantado / cashback; estorno sem a compra original = avulso (A revisar) até ser ligado abaixo
         tipo_mov: tipoCredito === 'pagamento' ? 'pagamento' : tipoCredito === 'cashback' ? 'cashback' : tipoCredito === 'estorno' ? 'estorno_avulso' : !ehCredito && l.ajusteFatura === 'saldo_anterior' ? 'saldo_anterior' : null,
       });

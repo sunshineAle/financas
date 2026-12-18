@@ -23,3 +23,22 @@ export function jaTemRegra(regras, tipo, nomeTx, trecho) {
   const nome = normRegra(nomeTx);
   return (regras || []).some((r) => r.tipo === tipo && (normRegra(r.padrao) === normRegra(trecho) || nome.includes(normRegra(r.padrao))));
 }
+
+// Anotação 115: a regra parecida que já existe (a mesma busca de jaTemRegra), para mostrar em vez de esconder "Criar regra".
+export function regraParecida(regras, tipo, nomeTx, trecho) {
+  const nome = normRegra(nomeTx);
+  return (regras || []).find((r) => r.tipo === tipo && (normRegra(r.padrao) === normRegra(trecho) || nome.includes(normRegra(r.padrao)))) || null;
+}
+
+// Por que a regra parecida não resolveu este lançamento (texto curto), ou '' se ela deveria resolver.
+// item: { origem: 'conta'|'cartao', valor, contaId?, cartaoId? }
+export function motivoRegraNaoValeu(r, item, nomeTx) {
+  if (!r) return '';
+  if (!r.ativa) return 'está pausada';
+  if (!normRegra(nomeTx).includes(normRegra(r.padrao))) return `procura “${r.padrao}”, que não está no nome`;
+  if (r.contaId && (item.origem === 'cartao' || String(r.contaId) !== String(item.contaId || ''))) return `só vale na conta ${r.contaNome || 'escolhida'}`;
+  if (r.cartaoId && (item.origem !== 'cartao' || String(r.cartaoId) !== String(item.cartaoId || ''))) return `só vale no cartão ${r.cartaoNome || 'escolhido'}`;
+  const v = Math.abs(Number(item.valor) || 0);
+  if ((r.valorMin != null && v < r.valorMin - 0.005) || (r.valorMax != null && v > r.valorMax + 0.005)) return 'tem uma faixa de valor que não inclui este';
+  return '';
+}

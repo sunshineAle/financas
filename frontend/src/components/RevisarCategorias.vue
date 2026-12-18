@@ -14,7 +14,7 @@ import CampoSubcategoria from './CampoSubcategoria.vue';
 import RegraModal from './RegraModal.vue';
 import { avisar } from '../services/avisos.js';
 import { confirmar } from '../services/confirmar.js';
-import { trechoRegra, jaTemRegra } from '../services/regraSugestao.js';
+import { trechoRegra, regraParecida, motivoRegraNaoValeu } from '../services/regraSugestao.js';
 
 const emit = defineEmits(['quantidade']);
 const itens = ref([]);
@@ -51,6 +51,9 @@ const regra = ref({ disponivel: false, trecho: '', marcada: false, outras: 0, aj
 let checagemRegra = Promise.resolve();
 const categorias = ref({ saida: [], entrada: [] });
 const regraAberta = ref(false);
+// Anotação 115: a regra parecida que já existe, mostrada em vez de esconder "Criar regra", e a janela para editá-la
+const existente = ref(null); // { regra, motivo }
+const regraEditando = ref(null);
 const erro = ref('');
 const ehSaida = computed(() => Number(editando.value?.valor) < 0);
 const tipoRegra = computed(() => (ehSaida.value ? 'saida' : 'entrada'));
@@ -62,10 +65,15 @@ async function editar(it) {
   sugestoesSub.value = [];
   const trecho = trechoRegra(semParcela(it.descricao));
   regra.value = { disponivel: false, trecho, marcada: false, outras: 0, ajustada: null };
+  existente.value = null;
   if (!trecho) { checagemRegra = Promise.resolve(); return; }
-  // Mesma checagem de Transações: não oferece regra se já existe uma para o trecho
+  // Mesma checagem de Transações: não oferece regra nova se já existe uma para o trecho; mostra qual é e por que não valeu
   checagemRegra = pedir('GET', '/api/regras').then((rr) => {
-    if (editando.value === it && rr.ok && !jaTemRegra(rr.json, Number(it.valor) < 0 ? 'saida' : 'entrada', semParcela(it.descricao), trecho)) regra.value.disponivel = true;
+    if (editando.value !== it || !rr.ok) return;
+    const tipo = it.origem === 'cartao' || Number(it.valor) < 0 ? 'saida' : 'entrada';
+    const r = regraParecida(rr.json, tipo, semParcela(it.descricao), trecho);
+    if (!r) { regra.value.disponivel = true; return; }
+    existente.value = { regra: r, motivo: it.regra ? '' : motivoRegraNaoValeu(r, it, semParcela(it.descricao)) };
   });
   await checagemRegra;
 }
@@ -142,6 +150,38 @@ async function salvar() {
   } finally { ocupado.value = ''; }
 }
 
+// Anotação 115: "Aplicar minhas regras" — itens que uma regra que já existe resolveria
+const comRegra = computed(() => itens.value.filter((i) => i.regra));
+const aplicando = ref(false);
+async function aplicarRegras() {
+  if (aplicando.value || !comRegra.value.length) return;
+  aplicando.value = true;
+  try {
+    const corpo = { itens: comRegra.value.map((i) => (i.origem === 'cartao' ? { origem: 'cartao', cartaoId: i.cartaoId, compraId: i.compraId } : { origem: 'conta', id: i.id })) };
+    const r = await pedir('POST', '/api/regras/aplicar-pendentes', corpo);
+    if (!r.ok) { avisar(r.json.erro || 'Não foi possível aplicar as regras.', { tipo: 'aviso' }); return; }
+    const n = r.json.aplicadas || 0;
+    avisar(n ? `${n} ${n === 1 ? 'lançamento categorizado' : 'lançamentos categorizados'} pelas suas regras` : 'Nenhum lançamento mudou.', { tipo: 'ok' });
+    await carregar();
+  } finally { aplicando.value = false; }
+}
+function abrirRegraExistente() { if (existente.value) regraEditando.value = { ...existente.value.regra }; }
+async function regraExistenteSalva() { regraEditando.value = null; editando.value = null; await carregar(); }
+async function alternarRegraExistente(r) {
+  const resp = await pedir('PUT', `/api/regras/${r.id}`, { ativa: !r.ativa });
+  if (!resp.ok) { avisar(resp.json.erro || 'Não foi possível mudar a regra.', { tipo: 'alerta' }); return; }
+  regraEditando.value = { ...r, ativa: !r.ativa };
+  avisar(!r.ativa ? `Regra “${r.padrao}” ativada` : `Regra “${r.padrao}” pausada`, { tipo: 'ok' });
+  await carregar();
+}
+async function excluirRegraExistente(r) {
+  if (!(await confirmar({ titulo: 'Excluir esta regra?', acao: 'Excluir', texto: `A regra “${r.padrao}” deixa de categorizar os próximos lançamentos. O que ela já categorizou fica como está.` }))) return;
+  const resp = await pedir('DELETE', `/api/regras/${r.id}`);
+  if (!resp.ok) { avisar(resp.json.erro || 'Não foi possível excluir a regra.', { tipo: 'alerta' }); return; }
+  regraEditando.value = null; existente.value = null; regra.value.disponivel = !!regra.value.trecho;
+  avisar('Regra excluída.', { tipo: 'ok' });
+}
+
 async function ignorar(it) {
   if (!(await confirmar({ titulo: 'Ignorar este lançamento?', acao: 'Ignorar', perigo: false,
     texto: `${it.descricao} sai das entradas e saídas e do saldo da conta. Dá para desfazer depois no detalhe da transação.` }))) return;
@@ -157,9 +197,15 @@ async function ignorar(it) {
 
 <template>
   <CardPadrao v-if="itens.length" tema="entrada" titulo="Sem categoria" :subtitulo="itens.length + (itens.length === 1 ? ' lançamento' : ' lançamentos')" data-revisar-categorias>
+    <div v-if="comRegra.length" class="aplicar-regras" data-aplicar-regras>
+      <Sparkles :size="18" class="brilho" aria-hidden="true" />
+      <span class="txt"><b>{{ comRegra.length === 1 ? '1 lançamento casa' : `${comRegra.length} lançamentos casam` }} com regras que você já tem</b><small>Eles entraram antes da regra ou ficaram de fora dela.</small></span>
+      <button type="button" class="sf-botao primario" :disabled="aplicando" @click="aplicarRegras">{{ aplicando ? 'Aplicando…' : 'Aplicar' }}</button>
+    </div>
     <ul class="lista">
       <li v-for="it in itens.slice(0, limite)" :key="it.id" class="item">
         <LinhaTransacao :t="linha(it)" :info="{ nome: it.onde }" :clicavel="false" />
+        <small v-if="it.regra" class="pela-regra">Pela regra “{{ it.regra.padrao }}”: {{ it.regra.categoriaNome }}</small>
         <div class="campos" :class="{ dois: it.origem === 'conta' }">
           <button type="button" class="sf-botao primario" data-editar-categoria :disabled="ocupado === it.id" @click="editar(it)">Editar</button>
           <button v-if="it.origem === 'conta'" type="button" class="sf-botao secundario" :disabled="ocupado === it.id" @click="ignorar(it)">Ignorar</button>
@@ -169,7 +215,7 @@ async function ignorar(it) {
     <button v-if="itens.length > limite" type="button" class="mais" @click="limite += MOSTRAR">Ver mais {{ Math.min(MOSTRAR, itens.length - limite) }}</button>
   </CardPadrao>
 
-  <Modal :aberto="!!editando && !regraAberta" titulo="Escolher categoria" :tema="ehSaida ? 'saida' : 'entrada'" :largura="560" @fechar="fecharEdicao">
+  <Modal :aberto="!!editando && !regraAberta && !regraEditando" titulo="Escolher categoria" :tema="ehSaida ? 'saida' : 'entrada'" :largura="560" @fechar="fecharEdicao">
     <div v-if="editando" class="edicao" data-edicao-revisar>
       <!-- Criar regra: no topo, desmarcada, no visual do aviso de regra (anotação 52); decidida antes de salvar -->
       <div v-if="regra.disponivel" class="aviso-regra" data-criar-regra>
@@ -186,6 +232,16 @@ async function ignorar(it) {
         </button>
         <button type="button" class="ajustar" :disabled="!form.categoria || !!ocupado" @click="ajustarRegra">Ajustar</button>
       </div>
+      <!-- Anotação 115: já existe regra parecida — mostra qual é e por que não valeu, com Editar regra -->
+      <div v-if="existente" class="aviso-regra existente" data-regra-existente>
+        <span class="txt">
+          <b>Já existe a regra “{{ existente.regra.padrao }}” → {{ existente.regra.categoriaNome || 'sem categoria' }}</b>
+          <small v-if="existente.motivo">Ela não pegou este lançamento porque {{ existente.motivo }}.</small>
+          <small v-else-if="editando.regra">Ela resolve este lançamento: use Aplicar na lista.</small>
+          <small v-else>Ela deveria pegar este lançamento nas próximas vezes.</small>
+        </span>
+        <button type="button" class="ajustar" :disabled="!!ocupado" @click="abrirRegraExistente">Editar regra</button>
+      </div>
       <LinhaTransacao :t="linha(editando)" :info="{ nome: editando.onde }" :clicavel="false" />
       <CampoCategoria v-model="form.categoria" :categorias="ehSaida ? categorias.saida : categorias.entrada" :tipo="ehSaida ? 'saida' : 'entrada'" :rotulo="ehSaida ? 'Categoria' : 'Categoria de entrada'" :tema="ehSaida ? 'saida' : 'entrada'" grade />
       <CampoSubcategoria v-if="form.categoria" v-model="form.subcategoria" :sugestoes="sugestoesSub" :tema="ehSaida ? 'saida' : 'entrada'" />
@@ -198,6 +254,7 @@ async function ignorar(it) {
       </div>
     </template>
   </Modal>
+  <RegraModal :aberto="!!regraEditando" :inicial="regraEditando || {}" tipo-fixo @fechar="regraEditando = null" @salvo="regraExistenteSalva" @alternar="alternarRegraExistente" @excluir="excluirRegraExistente" />
   <RegraModal :aberto="!!editando && regraAberta" :inicial="regra.ajustada ? { ...inicialRegra, ...regra.ajustada } : inicialRegra" tipo-fixo rascunho @fechar="regraAberta = false" @rascunho="regraAjustada" />
 </template>
 
@@ -225,6 +282,12 @@ async function ignorar(it) {
 .ajustar { min-height: 44px; min-width: 64px; padding: 0 12px; margin-right: 6px; border: none; border-radius: 10px; background: none; color: var(--cor-interface, var(--cor-primaria)); font: 700 13px var(--fonte-texto); cursor: pointer; flex: none; }
 .ajustar:disabled { color: var(--cor-texto-suave); cursor: default; }
 .marcar:focus-visible, .ajustar:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
+.aviso-regra.existente { padding-left: 12px; }
+.aviso-regra.existente .txt { flex: 1; padding: 8px 0; }
+.aplicar-regras { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--cor-interface, var(--cor-primaria)); background: var(--cor-fundo-elevado); }
+.aplicar-regras .txt { flex: 1; }
+.aplicar-regras .sf-botao { min-height: 40px; padding: 0 16px; flex: none; }
+.pela-regra { font-size: 12px; color: var(--cor-texto-suave); }
 .nota { margin: 0; font-size: 12px; color: var(--cor-texto-suave); }
 .rodape { display: flex; gap: 8px; width: 100%; }
 .rodape button { flex: 1; }

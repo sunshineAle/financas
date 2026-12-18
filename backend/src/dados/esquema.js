@@ -380,8 +380,10 @@ const TABELAS = {
       'destino TEXT',
       'meta_id TEXT',
       'ativo_id TEXT',
+      // Etapa 1 (anotação 115): regra só de um cartão (conta_id e cartao_id não vêm juntos).
+      'cartao_id TEXT',
     ],
-    fk: { usuario_id: 'usuarios', conta_id: 'contas', categoria_id: 'categorias_orcamento' },
+    fk: { usuario_id: 'usuarios', conta_id: 'contas', categoria_id: 'categorias_orcamento', cartao_id: 'cartoes' },
     exporta: true,
     indices: ['CREATE INDEX IF NOT EXISTS idx_regras_categorias_usuario ON regras_categorias(usuario_id)'],
   },
@@ -515,7 +517,7 @@ const RELACOES = {
   reserva_liberdade: { cascata: [['historico_aportes', 'reserva_id'], ['metas_reserva', 'reserva_id']] },
   metas_reserva: { anular: [['historico_aportes', 'meta_id'], ['operacoes', 'meta_id']] },
   ativos: { cascata: [['operacoes', 'ativo_id']] },
-  cartoes: { cascata: [['lancamentos_cartao', 'cartao_id'], ['faturas_pagas', 'cartao_id']] },
+  cartoes: { cascata: [['lancamentos_cartao', 'cartao_id'], ['faturas_pagas', 'cartao_id']], anular: [['regras_categorias', 'cartao_id']] },
   conexoes_pluggy: { cascata: [['investimentos_conectados', 'conexao_id']] },
   importacoes: { cascata: [['importacao_itens', 'importacao_id']] },
 };

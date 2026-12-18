@@ -24,6 +24,7 @@ const emit = defineEmits(['fechar', 'salvo', 'excluir', 'alternar', 'rascunho'])
 
 const f = ref({ tipo: 'saida', padrao: '', categoriaId: '', categoriaReceita: '', subcategoria: '', icone: '', contaId: '', usarValor: false, valorMin: 0, valorMax: 0, aplicar: true, destino: 'guardar', metaId: '', ativoId: '' });
 const contas = ref([]);
+const cartoes = ref([]); // anotação 115: regra pode valer só num cartão (valor do campo: 'cartao:<id>')
 const metas = ref([]);
 const ativos = ref([]);
 const sugestoesSub = ref([]);
@@ -55,7 +56,7 @@ watch(() => props.aberto, async (a) => {
   const temFaixa = i.valorMin !== null && i.valorMin !== undefined || i.valorMax !== null && i.valorMax !== undefined;
   f.value = {
     tipo: i.tipo === 'entrada' ? 'entrada' : 'saida', padrao: i.padrao || '', categoriaId: i.categoriaId || '', categoriaReceita: i.categoriaReceita || '',
-    subcategoria: i.subcategoria || '', icone: i.icone || '', contaId: i.id ? (i.contaId || '') : '',
+    subcategoria: i.subcategoria || '', icone: i.icone || '', contaId: i.id ? (i.cartaoId ? `cartao:${i.cartaoId}` : i.contaId || '') : '',
     usarValor: !!(i.id && temFaixa), valorMin: temFaixa ? Number(i.valorMin) || 0 : v, valorMax: temFaixa ? Number(i.valorMax) || 0 : v,
     aplicar: !i.id,
     destino: i.destino || 'guardar', metaId: i.metaId || '', ativoId: i.ativoId || '',
@@ -64,9 +65,16 @@ watch(() => props.aberto, async (a) => {
   erro.value = ''; previa.value = null;
   carregarReserva();
   try { const r = await fetch('/api/contas', { credentials: 'include' }); contas.value = r.ok ? await r.json() : []; } catch { contas.value = []; }
+  try { const r = await fetch('/api/cartoes', { credentials: 'include' }); const j = r.ok ? await r.json() : []; cartoes.value = Array.isArray(j) ? j : j.cartoes || []; } catch { cartoes.value = []; }
 });
 
-const opcoesConta = computed(() => [{ valor: '', rotulo: 'Qualquer conta ou cartão' }, ...contas.value.map((c) => ({ valor: c.id, rotulo: `Só na conta ${c.nome}` }))]);
+const opcoesConta = computed(() => [
+  { valor: '', rotulo: 'Qualquer conta ou cartão' },
+  ...contas.value.map((c) => ({ valor: c.id, rotulo: `Só na conta ${c.nome}` })),
+  ...(f.value.tipo === 'saida' ? cartoes.value.map((c) => ({ valor: `cartao:${c.id}`, rotulo: `Só no cartão ${c.nome}` })) : []),
+]);
+// O campo guarda conta ou 'cartao:<id>'; o servidor recebe contaId e cartaoId separados.
+const ondeVale = (v) => (String(v || '').startsWith('cartao:') ? { contaId: '', cartaoId: String(v).slice(7) } : { contaId: v || '', cartaoId: '' });
 
 const corpo = () => {
   const x = f.value;
@@ -77,7 +85,7 @@ const corpo = () => {
   return {
     tipo: x.tipo, padrao: x.padrao.trim(),
     categoriaId: x.tipo === 'saida' ? x.categoriaId : undefined, categoriaReceita: x.tipo === 'entrada' ? x.categoriaReceita : undefined,
-    contaId: x.contaId || '', valorMin: x.usarValor ? x.valorMin : '', valorMax: x.usarValor ? x.valorMax : '',
+    ...(x.tipo === 'saida' ? ondeVale(x.contaId) : { contaId: String(x.contaId || '').startsWith('cartao:') ? '' : x.contaId || '', cartaoId: '' }), valorMin: x.usarValor ? x.valorMin : '', valorMax: x.usarValor ? x.valorMax : '',
   };
 };
 let t = null;

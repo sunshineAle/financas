@@ -38,6 +38,15 @@ function ler(usuarioId, corpo, atual = null) {
     const contaId = c.contaId ? String(c.contaId) : null;
     if (contaId && !db.prepare('SELECT 1 FROM contas WHERE id = ? AND usuario_id = ? AND excluido_em IS NULL').get(contaId, usuarioId)) return { erro: 'Conta não encontrada.' };
     d.conta_id = contaId;
+    if (contaId) d.cartao_id = null;
+  }
+  if (c.cartaoId !== undefined || !atual) {
+    const cartaoId = c.cartaoId ? String(c.cartaoId) : null;
+    if (cartaoId) {
+      if (tipo !== 'saida') return { erro: 'Regra de um cartão só vale para saída.' };
+      if (!db.prepare('SELECT 1 FROM cartoes WHERE id = ? AND usuario_id = ? AND excluido_em IS NULL').get(cartaoId, usuarioId)) return { erro: 'Cartão não encontrado.' };
+      d.conta_id = null; d.cartao_id = cartaoId;
+    } else if (d.cartao_id === undefined) d.cartao_id = null;
   }
   if (tipo === 'transferencia') {
     d.categoria_id = null; d.categoria_receita = null; d.meta_id = null; d.ativo_id = null; d.destino = 'transferencia';
@@ -92,9 +101,11 @@ function paraSaida(r) {
     categoriaNome = `${verbo} ${metaNome || ativoNome || '—'}`;
   }
   const conta = r.conta_id ? db.prepare('SELECT nome FROM contas WHERE id = ? AND excluido_em IS NULL').get(r.conta_id) : null;
+  const cartao = r.cartao_id ? db.prepare('SELECT nome FROM cartoes WHERE id = ? AND excluido_em IS NULL').get(r.cartao_id) : null;
   return {
     id: r.id, criado_em: r.criado_em, tipo: r.tipo, padrao: r.padrao, valorMin: r.valor_min, valorMax: r.valor_max,
     contaId: r.conta_id || null, contaNome: conta ? conta.nome : null,
+    cartaoId: r.cartao_id || null, cartaoNome: cartao ? cartao.nome : null,
     categoriaId: r.categoria_id || null, categoriaReceita: r.categoria_receita || null, categoriaNome, categoriaIcone,
     subcategoria: r.subcategoria || '', icone: r.icone || '',
     ativa: !!r.ativa, aplicacoes: r.aplicacoes || 0,
@@ -113,16 +124,16 @@ function aplicar(usuarioId, regra) {
     const txs = db.prepare(`SELECT id, conta_id, descricao, valor, subcategoria, icone FROM transacoes
       WHERE usuario_id = ? AND excluido_em IS NULL AND ignorada = 0 AND tipo_mov IS NULL AND ${ehSaida ? 'valor < 0' : 'valor > 0'}`).all(usuarioId);
     for (const t of txs) {
-      if (!R.casa(regra, { descricao: t.descricao, valor: t.valor, contaId: t.conta_id })) continue;
+      if (regra.cartao_id || !R.casa(regra, { descricao: t.descricao, valor: t.valor, contaId: t.conta_id })) continue;
       const campos = {};
       if (regra.subcategoria && !t.subcategoria) campos.subcategoria = regra.subcategoria;
       if (regra.icone && !t.icone) campos.icone = regra.icone;
       if (Object.keys(campos).length) dados.atualizar('transacoes', t.id, campos);
     }
     if (ehSaida && regra.subcategoria) {
-      const lcs = db.prepare('SELECT id, descricao, valor, subcategoria FROM lancamentos_cartao WHERE usuario_id = ? AND excluido_em IS NULL AND tipo_mov IS NULL').all(usuarioId);
+      const lcs = db.prepare('SELECT id, cartao_id, descricao, valor, subcategoria FROM lancamentos_cartao WHERE usuario_id = ? AND excluido_em IS NULL AND tipo_mov IS NULL').all(usuarioId);
       for (const l of lcs) {
-        if (l.subcategoria || !R.casa(regra, { descricao: l.descricao, valor: l.valor, contaId: null })) continue;
+        if (l.subcategoria || !R.casa(regra, { descricao: l.descricao, valor: l.valor, contaId: null, cartaoId: l.cartao_id })) continue;
         dados.atualizar('lancamentos_cartao', l.id, { subcategoria: regra.subcategoria });
       }
     }
@@ -138,7 +149,7 @@ router.get('/', (req, res) => {
 // Quantas transações antigas a regra (ainda não salva) mudaria de categoria.
 router.get('/previa', (req, res) => {
   const q = req.query || {};
-  const l = ler(req.usuario.id, { tipo: q.tipo || 'saida', padrao: q.padrao, valorMin: q.valorMin, valorMax: q.valorMax, contaId: q.contaId, categoriaId: q.categoriaId, categoriaReceita: q.categoriaReceita, destino: q.destino, metaId: q.metaId, ativoId: q.ativoId });
+  const l = ler(req.usuario.id, { tipo: q.tipo || 'saida', padrao: q.padrao, valorMin: q.valorMin, valorMax: q.valorMax, contaId: q.contaId, cartaoId: q.cartaoId, categoriaId: q.categoriaId, categoriaReceita: q.categoriaReceita, destino: q.destino, metaId: q.metaId, ativoId: q.ativoId });
   if (l.erro) return res.status(400).json({ erro: l.erro });
   if (l.dados.tipo === 'transferencia') return res.json({ quantidade: 0, exemplos: [] });
   if (l.dados.tipo === 'reserva') {
@@ -155,7 +166,7 @@ router.post('/', (req, res) => {
   const l = ler(req.usuario.id, req.body);
   if (l.erro) return res.status(400).json({ erro: l.erro });
   const igual = db.prepare('SELECT * FROM regras_categorias WHERE usuario_id = ? AND excluido_em IS NULL AND tipo = ?').all(req.usuario.id, l.dados.tipo)
-    .find((r) => R.normalizar(r.padrao) === R.normalizar(l.dados.padrao) && (r.conta_id || null) === (l.dados.conta_id || null) && (r.valor_min ?? null) === (l.dados.valor_min ?? null) && (r.valor_max ?? null) === (l.dados.valor_max ?? null));
+    .find((r) => R.normalizar(r.padrao) === R.normalizar(l.dados.padrao) && (r.conta_id || null) === (l.dados.conta_id || null) && (r.cartao_id || null) === (l.dados.cartao_id || null) && (r.valor_min ?? null) === (l.dados.valor_min ?? null) && (r.valor_max ?? null) === (l.dados.valor_max ?? null));
   if (igual) return res.status(400).json({ erro: 'Já existe uma regra igual para esse trecho. Edite ou apague a antiga.' });
   let regra; let aplicadas = 0;
   dados.transacao(() => {
@@ -180,6 +191,11 @@ router.put('/:id', (req, res) => {
   const nova = db.prepare('SELECT * FROM regras_categorias WHERE id = ?').get(atual.id);
   const aplicadas = req.body && req.body.aplicarAntigas && nova.ativa ? aplicar(req.usuario.id, nova) : 0;
   res.json({ ...paraSaida(db.prepare('SELECT * FROM regras_categorias WHERE id = ?').get(atual.id)), aplicadas });
+});
+
+// Anotação 115: "Aplicar minhas regras" em A revisar. Corpo: { itens: [{ origem: 'conta', id } | { origem: 'cartao', cartaoId, compraId }] }
+router.post('/aplicar-pendentes', (req, res) => {
+  res.json({ aplicadas: R.aplicarEmPendentes(req.usuario.id, (req.body || {}).itens) });
 });
 
 router.post('/:id/aplicar', (req, res) => {

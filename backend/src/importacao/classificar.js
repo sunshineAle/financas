@@ -478,7 +478,7 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
       r.ajusteFatura = 'saldo_anterior'; r.observacao = 'Saldo anterior: soma nesta fatura, mas não conta como gasto novo.';
       return r;
     }
-    const c = categorizarTransacao(l.descricao, categorias, { usuarioId, valor: l.valor, contaId: null });
+    const c = categorizarTransacao(l.descricao, categorias, { usuarioId, valor: l.valor, contaId: null, cartaoId: cartao.id });
     if (c) { r.categoriaId = c; r.categoriaNome = nomeCat[c]; r.categoriaAuto = true; }
     return r;
   });

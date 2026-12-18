@@ -5,12 +5,12 @@
 function categorizarDetalhado(descricao, categorias, ctx = null) {
   if (ctx && ctx.usuarioId) {
     const regras = require('./regras');
-    const r = regras.acharRegra(ctx.usuarioId, 'saida', { descricao, valor: ctx.valor, contaId: ctx.contaId });
+    const r = regras.acharRegra(ctx.usuarioId, 'saida', { descricao, valor: ctx.valor, contaId: ctx.contaId, cartaoId: ctx.cartaoId || null });
     if (r && r.categoria_id && categorias.some((c) => c.id === r.categoria_id)) {
       regras.registrarUso(r);
       const prova = regras.provenienciaRegra(r);
       const snapshot = JSON.parse(prova.regra_snapshot);
-      return { categoriaId: r.categoria_id, origem: 'regra', regraId: r.id, regraSnapshot: prova.regra_snapshot, aplicadaEm: snapshot.aplicadaEm };
+      return { categoriaId: r.categoria_id, subcategoria: r.subcategoria || null, icone: r.icone || null, origem: 'regra', regraId: r.id, regraSnapshot: prova.regra_snapshot, aplicadaEm: snapshot.aplicadaEm };
     }
   }
   const descricaoNormalizada = normalizar(descricao);
