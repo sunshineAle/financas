@@ -512,6 +512,17 @@ router.post('/:id/lancamentos', (req, res) => {
   const lida = lerCompra(req.body || {}, { usuarioId: req.usuario.id });
   if (lida.erro) return res.status(400).json({ erro: lida.erro });
   const c = lida.dados;
+  // Anotação 115: sem categoria escolhida, a compra passa pelas regras (e pelo nome da categoria), como na conta.
+  // Sem nada que case, fica sem categoria e vai para A revisar.
+  if (!c.categoriaId) {
+    const { categorizarDetalhado } = require('../utils/categorizacao');
+    const cats = db.prepare('SELECT id, nome FROM categorias_orcamento WHERE usuario_id = ? AND excluido_em IS NULL').all(req.usuario.id);
+    const achada = categorizarDetalhado(c.descricao, cats, { usuarioId: req.usuario.id, valor: c.valor, contaId: null, cartaoId: cartao.id });
+    if (achada.categoriaId && !/^geral$/i.test((cats.find((x) => x.id === achada.categoriaId) || {}).nome || '')) {
+      c.categoriaId = achada.categoriaId;
+      if (!c.subcategoria && achada.subcategoria) c.subcategoria = achada.subcategoria;
+    }
+  }
 
   const compraId = crypto.randomUUID();
   dados.transacao(() => {

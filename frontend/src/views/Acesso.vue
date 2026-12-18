@@ -3,6 +3,7 @@ import AssinaturaAlt from '../components/AssinaturaAlt.vue';
 // Tela de acesso do PWA (antes do app): criar a senha de acesso na 1ª vez, pedir ao abrir,
 // e "Esqueci a senha" -> restaurar um backup (e criar uma senha nova). Tudo no aparelho, sem servidor.
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { fecharNoFundo } from '../utils/fecharNoFundo.js';
 import Orbe from '../components/Orbe.vue';
 import MarcaDagda from '../components/MarcaDagda.vue';
 import { DatabaseBackup, Smartphone, Cloud, ChevronDown, ChevronRight, X, ShieldCheck, WifiOff, LockKeyhole, Download, Fingerprint, Delete, KeyRound, CirclePlus, Clock3, FileDown } from 'lucide-vue-next';
@@ -128,6 +129,8 @@ function abrirAcesso(id = '') {
 }
 function usarCodigo() { tentativaBio++; carregando.value = false; erro.value = ''; senha.value = ''; etapaAcesso.value = 'codigo'; focarFolha(); }
 function cancelarAcesso() { intencao.value = ''; erro.value = ''; fecharFolha(); }
+const fundoAcesso = fecharNoFundo(() => cancelarAcesso());
+const fundoFolha = fecharNoFundo(() => { folha.value = false; });
 function sairDaFolha(acao) { intencao.value = ''; origemFoco = null; fecharFolha(); acao(); }
 // Saiu do modo "entrar" com a folha aberta (ex.: código de recuperação pendente após o PIN): fecha a folha sem
 // perder o atalho escolhido; ele abre depois de "Entrar no app".
@@ -526,7 +529,7 @@ const resumo = computed(() => dadosPrevia.value ? Object.entries(dadosPrevia.val
 
     <!-- Folha "Confirme que é você": abre ao tocar em Acessar ou num atalho -->
     <Teleport to="body">
-      <div v-if="folhaAcesso" class="folha-fundo" @click.self="cancelarAcesso">
+      <div v-if="folhaAcesso" class="folha-fundo" @pointerdown="fundoAcesso.inicio" @click="fundoAcesso.fim">
         <div class="folha folha-acesso" role="dialog" aria-modal="true" aria-labelledby="titulo-confirmar" data-confirmar>
           <span class="alca" aria-hidden="true"></span>
           <template v-if="etapaAcesso === 'bio'">
@@ -580,7 +583,7 @@ const resumo = computed(() => dadosPrevia.value ? Object.entries(dadosPrevia.val
     <ComecarDoZeroModal v-model:aberto="zerarAberto" :google="zerarGoogle" :executando="zerando" :erro="erroZerar" @confirmar="confirmarZerar" />
     <RestaurarBackupModal :arquivo="arquivo" :executando="carregando" :erro-executar="erro" @fechar="arquivo = null; dadosPrevia = null; erro = ''" @restaurar="receberRestauro" />
     <Teleport to="body">
-      <div v-if="folha" class="folha-fundo" @click.self="folha = false">
+      <div v-if="folha" class="folha-fundo" @pointerdown="fundoFolha.inicio" @click="fundoFolha.fim">
         <div class="folha" role="dialog" aria-modal="true" aria-label="Restaurar Backup">
           <header><h2>Restaurar Backup</h2><button type="button" class="fechar" aria-label="Fechar" @click="folha = false"><X :size="20" :stroke-width="2" /></button></header>
           <OrigemBackup modo="restaurar" :ocupado="carregando" @arquivo="(f) => escolherArquivo(f, 'Arquivo local')" @nuvem="entrarNuvem" />

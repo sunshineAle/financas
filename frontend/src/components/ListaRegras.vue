@@ -7,7 +7,7 @@ import IconeCat from './IconeCat.vue';
 defineProps({ regras: { type: Array, default: () => [] } });
 const emit = defineEmits(['editar', 'alternar', 'excluir']);
 const moeda = v => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0);
-const detalhe = r => [r.subcategoria ? `sub: ${r.subcategoria}` : '', r.contaNome ? `só na conta ${r.contaNome}` : '', r.valorMin != null || r.valorMax != null ? `valor ${r.valorMin != null ? 'de ' + moeda(r.valorMin) : ''}${r.valorMax != null ? ' até ' + moeda(r.valorMax) : ''}` : '', `usada ${r.aplicacoes}x`].filter(Boolean).join(' · ');
+const detalhe = r => [r.subcategoria ? `sub: ${r.subcategoria}` : '', r.contaNome ? `só na conta ${r.contaNome}` : '', r.cartaoNome ? `só no cartão ${r.cartaoNome}` : '', r.valorMin != null || r.valorMax != null ? `valor ${r.valorMin != null ? 'de ' + moeda(r.valorMin) : ''}${r.valorMax != null ? ' até ' + moeda(r.valorMax) : ''}` : '', `usada ${r.aplicacoes}x`].filter(Boolean).join(' · ');
 // ---------- gesto de arrastar ----------
 const arraste = ref({ id: null, dx: 0, largura: 1, solto: false, saindo: false });
 let g = null; // { id, x0, y0, largura, modo: null|'h'|'v', pid, el }
