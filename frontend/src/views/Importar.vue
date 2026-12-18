@@ -12,6 +12,8 @@ import AjudaSecao from '../components/AjudaSecao.vue';
 import Modal from '../components/Modal.vue';
 import IconeBanco from '../components/IconeBanco.vue';
 import NovoDestinoModal from '../components/NovoDestinoModal.vue';
+import CampoCategoria from '../components/CampoCategoria.vue';
+import CampoSubcategoria from '../components/CampoSubcategoria.vue';
 import { lerArquivo, FORMATOS } from '../services/leitorArquivo.js';
 import { avisar } from '../services/avisos.js';
 
@@ -214,13 +216,17 @@ function alternar(l) {
   else l.acao = l.status === 'divergente' ? 'atualizar' : l.transferencia ? 'transferencia' : 'importar';
 }
 function escolherDiverg(l, acao) { l.acao = acao; }
-function abrirEdicao(l) { editando.value = { ref: l, descricao: l.descricao, valor: Math.abs(l.valor), saida: l.valor < 0, data: l.data, categoriaId: l.categoriaId || '', credito: l.status === 'pagamento_recebido' ? 'anterior' : l.status === 'pagamento_adiantado' ? 'pagamento' : l.status === 'cashback' ? 'cashback' : 'estorno' }; }
+function abrirEdicao(l) { editando.value = { ref: l, descricao: l.descricao, valor: Math.abs(l.valor), saida: l.valor < 0, data: l.data, categoriaId: l.categoriaId || '', categoriaReceita: l.categoriaReceita || '', subcategoria: l.subcategoria || '', credito: l.status === 'pagamento_recebido' ? 'anterior' : l.status === 'pagamento_adiantado' ? 'pagamento' : l.status === 'cashback' ? 'cashback' : 'estorno' }; }
 function salvarEdicao() {
   const e = editando.value; const l = e.ref;
   l.descricao = e.descricao.trim() || l.descricao;
   l.valor = Math.round((e.saida ? -1 : 1) * Math.abs(Number(e.valor) || 0) * 100) / 100;
   l.data = e.data || l.data;
   l.categoriaId = e.saida || (tipo.value === 'fatura' && e.credito === 'estorno') ? e.categoriaId || null : null;
+  // Etapa 2 (anotação 115): entrada da conta escolhe a categoria de entrada; subcategoria vai junto da categoria
+  l.categoriaReceita = !e.saida && tipo.value === 'conta' ? e.categoriaReceita || null : null;
+  l.subcategoria = l.categoriaId || l.categoriaReceita ? (e.subcategoria || '').trim() || null : null;
+  l.categoriaNome = l.categoriaId ? (categorias.value.find((c) => c.id === l.categoriaId) || {}).nome : l.categoriaReceita || null;
   // Anotação 61: na fatura, ao virar crédito escolhe o tipo (estorno / pagamento adiantado / cashback)
   if (tipo.value === 'fatura') {
     if (e.saida) { if (['estorno', 'cashback', 'pagamento_adiantado', 'pagamento_recebido'].includes(l.status)) { l.status = 'nova'; l.anula = null; l.credito = null; l.observacao = 'Marcada como compra.'; } }
@@ -240,6 +246,15 @@ function salvarEdicao() {
   editando.value = null;
 }
 const categorias = ref([]);
+// Etapa 2 (anotação 115): sugestões de subcategoria da categoria escolhida na correção da linha
+const sugestoesSub = ref([]);
+const categoriaEdicao = computed(() => { const e = editando.value; if (!e) return ''; return e.saida || (tipo.value === 'fatura' && e.credito === 'estorno') ? e.categoriaId : tipo.value === 'conta' ? e.categoriaReceita : ''; });
+watch(categoriaEdicao, async (v, antes) => {
+  if (antes !== undefined && editando.value && antes && v !== antes) editando.value.subcategoria = '';
+  if (!v || !editando.value) { sugestoesSub.value = []; return; }
+  const e = editando.value; const saida = e.saida || tipo.value === 'fatura';
+  try { sugestoesSub.value = await api('GET', `/api/transacoes/subcategorias?${new URLSearchParams(saida ? { categoriaId: v } : { categoriaReceita: v })}`); } catch { sugestoesSub.value = []; }
+});
 // 1.2 (anotação 73.3): o arquivo diz um total maior que a soma das linhas → falta saldo anterior ou encargos
 const ajusteSomado = ref(0);
 const faltaFatura = computed(() => {
@@ -566,8 +581,9 @@ watch(() => etapa.value === 3 && !!analise.value, (sim) => {
         <label class="marca"><input v-model="editando.saida" type="checkbox" /> {{ tipo === 'fatura' ? 'É uma compra (despesa)' : 'É uma saída (despesa)' }}</label>
         <label v-if="tipo === 'fatura' && !editando.saida" class="campo" data-tipo-credito-previa><span>Que crédito é?</span>
           <select v-model="editando.credito"><option value="estorno">Estorno de uma compra</option><option value="anterior">Pagamento/fechamento da fatura anterior</option><option value="pagamento">Pagamento adiantado da fatura</option><option value="cashback">Cashback ou outro crédito</option></select></label>
-        <label v-if="editando.saida || (tipo === 'fatura' && editando.credito === 'estorno')" class="campo"><span>Categoria</span>
-          <select v-model="editando.categoriaId"><option value="">Sem categoria</option><option v-for="c in categorias" :key="c.id" :value="c.id">{{ c.nome }}</option></select></label>
+        <CampoCategoria v-if="editando.saida || (tipo === 'fatura' && editando.credito === 'estorno')" v-model="editando.categoriaId" tipo="saida" tema="saida" rotulo="Categoria" :categorias="categorias" automatica="Sem categoria" @criada="(c) => categorias.push(c)" />
+        <CampoCategoria v-else-if="tipo === 'conta'" v-model="editando.categoriaReceita" tipo="entrada" tema="entrada" rotulo="Categoria de entrada" automatica="Sem categoria" />
+        <CampoSubcategoria v-if="editando.saida || tipo === 'conta' || editando.credito === 'estorno'" :desativado="!categoriaEdicao" v-model="editando.subcategoria" :sugestoes="sugestoesSub" :tema="editando.saida ? 'saida' : 'entrada'" />
       </div>
       <template #rodape><button type="button" class="b-prim" @click="salvarEdicao">Salvar</button></template>
     </Modal>

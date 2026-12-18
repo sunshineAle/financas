@@ -2,6 +2,10 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Modal from '../components/Modal.vue';
+import CampoCategoria from '../components/CampoCategoria.vue';
+import CampoSubcategoria from '../components/CampoSubcategoria.vue';
+import { oferecerRegraDaCompra } from '../services/regraSugestao.js';
+import { avisar } from '../services/avisos.js';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import BotaoVoltar from '../components/BotaoVoltar.vue';
 import TopoValor from '../components/TopoValor.vue';
@@ -20,6 +24,7 @@ const router = useRouter();
 const cartoes = ref([]);
 const dividas = ref([]);
 const categorias = ref([]);
+let categoriaAntes = ''; // categoria da compra quando a edição abriu (para oferecer regra só se mudou)
 const sugestoesSub = ref([]);
 const nomeCategoria = (id) => categorias.value.find((c) => c.id === id)?.nome || '';
 const faturas = ref([]);
@@ -236,6 +241,7 @@ async function registrarCompra() {
       return;
     }
     modalAberto.value = false;
+    oferecerRegraDaCompra({ descricao: c.descricao, categoriaId: c.categoriaId, categoriaNome: (categorias.value.find((x) => x.id === c.categoriaId) || {}).nome, subcategoria: c.subcategoria.trim(), antes: editandoCompraId.value ? categoriaAntes : '' }, avisar);
     if (!editandoCompraId.value) faturaEscolhida.value = dados.primeiraFatura || faturaEscolhida.value;
     await carregarCartoes();
     await carregarFaturas(false);
@@ -259,6 +265,7 @@ const dataDM = (iso) => { const [, m, d] = String(iso).slice(0, 10).split('-'); 
 const editandoCompraId = ref(null);
 async function abrirEdicaoCompra(l) {
   editandoCompraId.value = l.compraId;
+  categoriaAntes = l.categoriaId || '';
   erroCompra.value = '';
   previa.value = null;
   compra.value = { descricao: l.descricao, valor: l.valorTotalCompra, parcelas: l.totalParcelas, dataCompra: l.dataCompra, dividaId: l.dividaId || '', categoriaId: l.categoriaId || '', subcategoria: '' };
@@ -380,18 +387,9 @@ onMounted(async () => {
           </label>
         </div>
 
-        <label class="campo">
-          <span>Categoria de despesa (opcional)</span>
-          <select v-model="compra.categoriaId">
-            <option value="">Sem categoria</option>
-            <option v-for="c in categorias" :key="c.id" :value="c.id">{{ c.nome }}</option>
-          </select>
-        </label>
-        <label v-if="compra.categoriaId" class="campo">
-          <span>Subcategoria (opcional)</span>
-          <input v-model="compra.subcategoria" type="text" maxlength="80" list="sugestoes-sub-cartao" autocomplete="off" placeholder="Ex: Eletrodomésticos, Presente" />
-          <datalist id="sugestoes-sub-cartao"><option v-for="s in sugestoesSub" :key="s" :value="s"></option></datalist>
-        </label>
+        <!-- Etapa 2 (anotação 115): mesmo campo de categoria e subcategoria das outras telas -->
+        <CampoCategoria v-model="compra.categoriaId" tipo="saida" tema="saida" rotulo="Categoria (opcional)" automatica="Pelas regras" :categorias="categorias" @criada="(c) => categorias.push(c)" />
+        <CampoSubcategoria :desativado="!compra.categoriaId" v-model="compra.subcategoria" :sugestoes="sugestoesSub" tema="saida" />
 
         <label v-if="dividas.length" class="campo">
           <span>Dívida relacionada (opcional)</span>
