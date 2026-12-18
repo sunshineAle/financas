@@ -244,7 +244,7 @@ async function ignorar(it) {
       </div>
       <LinhaTransacao :t="linha(editando)" :info="{ nome: editando.onde }" :clicavel="false" />
       <CampoCategoria v-model="form.categoria" :categorias="ehSaida ? categorias.saida : categorias.entrada" :tipo="ehSaida ? 'saida' : 'entrada'" :rotulo="ehSaida ? 'Categoria' : 'Categoria de entrada'" :tema="ehSaida ? 'saida' : 'entrada'" grade />
-      <CampoSubcategoria v-if="form.categoria" v-model="form.subcategoria" :sugestoes="sugestoesSub" :tema="ehSaida ? 'saida' : 'entrada'" />
+      <CampoSubcategoria :desativado="!form.categoria" v-model="form.subcategoria" :sugestoes="sugestoesSub" :tema="ehSaida ? 'saida' : 'entrada'" />
       <p v-if="erro" class="sf-erro" role="alert">{{ erro }}</p>
     </div>
     <template #rodape>

@@ -10,6 +10,8 @@ import CampoSubcategoria from './CampoSubcategoria.vue';
 import CampoData from './CampoData.vue';
 import CampoSelecao from './CampoSelecao.vue';
 import CampoCategoria from './CampoCategoria.vue';
+import { oferecerRegraDaCompra } from '../services/regraSugestao.js';
+import { avisar } from '../services/avisos.js';
 
 const props = defineProps({
   aberto: { type: Boolean, default: false },
@@ -82,6 +84,8 @@ async function registrar() {
     const d = await r.json();
     if (!r.ok) { erro.value = d.erro || 'Não foi possível registrar a compra.'; return; }
     emit('salvo', { primeiraFatura: d.primeiraFatura, edicao: !!props.editando });
+    // Etapa 2 (anotação 115): escolher a categoria oferece criar a regra, como em Transações
+    oferecerRegraDaCompra({ descricao: c.descricao, categoriaId: c.categoriaId, categoriaNome: (categorias.value.find((x) => x.id === c.categoriaId) || {}).nome, subcategoria: c.subcategoria.trim(), antes: props.editando ? props.editando.categoriaId : '' }, avisar);
   } finally { salvando.value = false; }
 }
 </script>
@@ -96,7 +100,7 @@ async function registrar() {
     </CampoValor>
     <CampoTexto v-model="compra.descricao" rotulo="O que foi comprado" placeholder="Ex: Geladeira" :erro="erros.descricao" obrigatorio />
     <CampoCategoria v-model="compra.categoriaId" tipo="saida" tema="saida" rotulo="Categoria (opcional)" automatica="Pelas regras" :categorias="categorias" />
-    <CampoSubcategoria v-if="compra.categoriaId" v-model="compra.subcategoria" :sugestoes="sugestoes" tema="saida" />
+    <CampoSubcategoria :desativado="!compra.categoriaId" v-model="compra.subcategoria" :sugestoes="sugestoes" tema="saida" />
     <CampoSelecao v-if="dividas.length" v-model="compra.dividaId" rotulo="Vincular a acordo, dívida ou crediário (opcional)" placeholder="Nenhuma" :opcoes="[{ valor: '', rotulo: 'Nenhuma' }, ...dividas.map((d) => ({ valor: d.id, rotulo: d.nome }))]" tema="saida" />
     <p v-if="previa" class="previa">
       <template v-if="previa.parcelas > 1">{{ previa.parcelas }}x de {{ moeda(previa.valorParcela) }}.</template>

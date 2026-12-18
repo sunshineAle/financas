@@ -247,7 +247,7 @@ function transferenciaFeita(t) {
     </template>
     <CampoCategoria v-if="f.tipo === 'saida'" v-model="f.categoriaId" tipo="saida" :tema="f.tipo" rotulo="Categoria de despesa" automatica="Pelas regras" />
     <CampoCategoria v-else v-model="f.categoriaReceita" tipo="entrada" :tema="f.tipo" rotulo="Categoria de entrada" automatica="Pelas regras" />
-    <CampoSubcategoria v-if="!usaCartao || f.categoriaId" v-model="f.subcategoria" :sugestoes="sugestoesSub" :tema="f.tipo" />
+    <CampoSubcategoria :desativado="usaCartao && !f.categoriaId" v-model="f.subcategoria" :sugestoes="sugestoesSub" :tema="f.tipo" />
     <CampoIconeItem v-if="!usaCartao" v-model="f.icone" :tipo="f.tipo" :descricao="f.descricao" />
   </FormularioModal>
 
