@@ -365,6 +365,32 @@ function gravarFatura(ctx, cartao, linhas) {
     }
     const descricao = String(l.descricao).trim().slice(0, 200);
     const n = p ? p.atual : 1;
+    // Anotação 114.1: parcela de uma compra já registrada (importação fora de ordem) entra nessa compra
+    if (p && l.juntarCom && l.juntarCom.compraId) {
+      const grupo = db.prepare('SELECT * FROM lancamentos_cartao WHERE usuario_id = ? AND cartao_id = ? AND compra_id = ? AND excluido_em IS NULL')
+        .all(usuarioId, cartao.id, String(l.juntarCom.compraId));
+      if (grupo.length && !grupo.some((e) => e.parcela_numero === n) && grupo.every((e) => e.total_parcelas === p.total)) {
+        const base = grupo[0];
+        const tem = new Set(grupo.map((e) => e.parcela_numero));
+        // a própria parcela e, se projetar estiver ligado, as seguintes que faltarem até a próxima já registrada
+        let ate = n;
+        if (opcoes.projetarParcelas !== false) while (ate + 1 <= p.total && !tem.has(ate + 1)) ate++;
+        let primeira = null;
+        for (let k = n; k <= ate; k++) {
+          const rec = dados.inserir('lancamentos_cartao', {
+            cartao_id: cartao.id, usuario_id: usuarioId, compra_id: base.compra_id, descricao,
+            valor: Math.abs(valor), data_compra: base.data_compra, parcela_numero: k, total_parcelas: p.total,
+            categoria_id: categoriaId || base.categoria_id || null, id_externo: k === n ? idExterno : null, tipo_mov: null,
+          });
+          registrar(importacao.id, 'lancamentos_cartao', rec.id, formato, 'inserido', null);
+          if (k === n) primeira = rec; else resultado.projetadas = (resultado.projetadas || 0) + 1;
+        }
+        inseridas.set(l.idx, primeira);
+        resultado.novas++;
+        resultado.juntadas = (resultado.juntadas || 0) + 1;
+        continue;
+      }
+    }
     const { data: dataCompra, ajustada } = dataCompraNaFatura(cartao, fatura, l.data, n);
     if (ajustada) resultado.avisos.push(`"${descricao}": a data foi ajustada para cair na fatura ${fatura}.`);
     // Anotação 115: se a categoria veio de uma regra, a subcategoria dela vem junto
