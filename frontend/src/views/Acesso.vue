@@ -96,7 +96,7 @@ const saudacao = (() => { const h = new Date().getHours(); return h >= 5 && h < 
 // Cada atalho só guarda a intenção; a ação abre depois do desbloqueio (rota lida em demo/pwa/entry.js).
 const ATALHOS = [
   { id: 'lancar', rotulo: 'Lançar', icone: CirclePlus, rota: '/transacoes?novo=saida' },
-  { id: 'saldo', rotulo: 'Saldo do mês', icone: Clock3, rota: '/' },
+  { id: 'saldo', rotulo: 'Disponível agora', icone: Clock3, rota: '/' },
   { id: 'importar', rotulo: 'Importar extrato', icone: FileDown, rota: '/importar' },
   { id: 'guardar', rotulo: 'Guardar', icone: Download, rota: '/objetivos' },
 ];
