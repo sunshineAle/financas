@@ -238,6 +238,13 @@ async function alternarIgnorar(t) {
 function irCartao(t) { router.push({ name: 'cartao-extrato', params: { id: t.cartao_id } }); }
 const editando = ref(null);
 const formEdicao = ref({ tipo: 'saida', valor: '', contaId: '', descricao: '', data: '', categoriaId: '', categoriaReceita: '', subcategoria: '', icone: '' });
+// Só o lançamento manual tem valor, data e descrição editáveis; o resto mostra os dados sem edição (um bloco só).
+const dadosEditaveis = computed(() => {
+  const t = editando.value;
+  if (!t) return false;
+  if (t.cartao) return t.cartao_origem === 'manual' && (!t.tipo_mov || ['estorno_avulso', 'estorno_vinculado', 'pagamento', 'cashback'].includes(t.tipo_mov));
+  return t.origem === 'manual' && !t.tipo_mov;
+});
 // Nas lançadas à mão o tipo pode mudar no próprio pop-up; nas do banco ele é fixo
 const edicaoEhSaida = computed(() => (editando.value ? (editando.value.origem === 'manual' || (editando.value.cartao && editando.value.cartao_origem === 'manual') ? formEdicao.value.tipo === 'saida' : editando.value.valor < 0) : true));
 watch(() => [formEdicao.value.tipo, formEdicao.value.categoriaId, formEdicao.value.categoriaReceita], ([tp, c, r]) => {
@@ -898,7 +905,7 @@ const semFiltros = computed(() => !filtroConta.value && !filtroTipo.value && !fi
           <button v-if="editando.tipo_mov && editando.vinculo && !ehReserva(editando)" type="button" class="acao-det perigo" @click="excluirTx(editando); editando = null">{{ ehTransf(editando) ? 'Desfazer transferência' : 'Desfazer estorno' }}</button>
         </div>
         <!-- 29/10 22h24: o detalhe abre RESUMIDO; tocar no resumo expande os campos de edição (valor, data, descrição, conta) -->
-        <button v-if="((editando.origem === 'manual' && !editando.tipo_mov) || (editando.cartao && editando.cartao_origem === 'manual' && (!editando.tipo_mov || ['estorno_avulso', 'estorno_vinculado', 'pagamento', 'cashback'].includes(editando.tipo_mov)))) && !dadosAbertos" type="button" class="resumo-tx" data-resumo-tx @click="dadosAbertos = true">
+        <button v-if="dadosEditaveis && !dadosAbertos" type="button" class="resumo-tx" data-resumo-tx @click="dadosAbertos = true">
           <dl class="detalhes-tx">
             <div><dt>Descrição</dt><dd>{{ editando.cartao ? editando.descricao_base : editando.descricao }}</dd></div>
             <div><dt>Valor</dt><dd class="numero-tabular" :class="editando.valor < 0 ? 'negativo' : 'positivo'">{{ moeda(editando.cartao ? (editando.valor < 0 ? -1 : 1) * Math.abs(editando.valor_total_compra) : editando.valor) }}</dd></div>
@@ -907,7 +914,7 @@ const semFiltros = computed(() => !filtroConta.value && !filtroTipo.value && !fi
           </dl>
           <span class="editar-dados"><Pencil :size="14" :stroke-width="2" aria-hidden="true" />Editar valor, data e descrição</span>
         </button>
-        <template v-if="((editando.origem === 'manual' && !editando.tipo_mov) || (editando.cartao && editando.cartao_origem === 'manual' && (!editando.tipo_mov || ['estorno_avulso', 'estorno_vinculado', 'pagamento', 'cashback'].includes(editando.tipo_mov)))) && dadosAbertos">
+        <template v-else-if="dadosEditaveis">
           <CampoTipo v-if="!editando.cartao" v-model="formEdicao.tipo" />
           <CampoTipo v-else-if="editando.total_parcelas === 1" v-model="formEdicao.tipo" rotulo="Lançar no extrato como" :opcoes="[{ id: 'saida', rotulo: 'Saída', tema: 'saida' }, { id: 'entrada', rotulo: 'Entrada', tema: 'entrada' }]" data-marcar-credito />
           <div v-if="ehCreditoCartao" class="credito-cartao" data-credito-cartao>
