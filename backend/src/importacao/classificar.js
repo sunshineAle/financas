@@ -320,7 +320,7 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
     const ex = lancs.find((e) => !consumidos.has(e.id) && e.id_externo && e.id_externo.endsWith(`:${cartao.id}:${l.fitid}`));
     if (ex) { consumidos.add(ex.id); casamento.set(l.idx, { e: ex, tipo: 'duplicada' }); }
   });
-  // Parcelas: n/N casa com a parcela n de uma compra de N parcelas já registrada (mesma fatura ou ±5 dias)
+  // Parcelas: n/N casa com a parcela n de uma compra de N parcelas já registrada (mesma fatura ou datas de origem ajustadas).
   compras.filter((l) => !casamento.has(l.idx)).forEach((l) => {
     const p = parcelaDe(l);
     if (!p) return;
@@ -331,14 +331,43 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
         e, sim: T.semelhanca(p.base, e.descricao),
         naFatura: !!fatura && chaveDe(e) === fatura,
         perto: Math.abs(T.diasEntre(dataParcela(e), l.data)) <= JANELA_DIAS || Math.abs(T.diasEntre(e.data_compra, l.data)) <= JANELA_DIAS,
+        dataAjustada: Math.abs(T.diasEntre(e.data_compra, l.data)) <= 40,
         tol: dentroDaTolerancia(e.valor, valor),
       }))
-      .filter((c) => (c.naFatura || c.perto) && (c.sim >= 0.34 || c.tol))
-      .sort((a, b) => b.sim - a.sim || (b.tol ? 1 : 0) - (a.tol ? 1 : 0));
+      // A data original da compra em faturas do banco pode diferir da data_compra ajustada
+      // pelo app para encaixar a primeira importação no ciclo correto. Aceita até 40 dias
+      // apenas quando parcela, valor e descrição identificam a mesma compra.
+      .filter((c) => (c.naFatura || c.perto || (c.dataAjustada && c.sim >= 0.65 && c.tol)) && (c.sim >= 0.34 || c.tol))
+      .sort((a, b) => Number(b.naFatura) - Number(a.naFatura) || b.sim - a.sim || (b.tol ? 1 : 0) - (a.tol ? 1 : 0));
     if (!cands.length) return;
     const c = cands[0];
     consumidos.add(c.e.id);
     casamento.set(l.idx, { e: c.e, tipo: c.tol ? 'casada' : 'divergente' });
+  });
+  // Anotação 114.1: importação fora de ordem. A parcela n não existe, mas há uma compra parecida (mesmo total de
+  // parcelas, mesmo valor, descrição parecida, data até 40 dias) que já tem outras parcelas e não tem a n: a linha
+  // entra nessa compra, em vez de criar outra compra e projetar parcelas repetidas.
+  const juntar = new Map();
+  const porCompra = new Map();
+  lancs.filter((e) => e.compra_id && e.total_parcelas > 1 && !e.tipo_mov).forEach((e) => {
+    if (!porCompra.has(e.compra_id)) porCompra.set(e.compra_id, []);
+    porCompra.get(e.compra_id).push(e);
+  });
+  compras.filter((l) => !casamento.has(l.idx)).forEach((l) => {
+    const p = parcelaDe(l);
+    if (!p || p.total < 2) return;
+    const valor = -l.valor;
+    const cands = [...porCompra.values()]
+      .filter((g) => !g.some((e) => e.parcela_numero === p.atual) && !g.some((e) => consumidos.has(e.id)))
+      .map((g) => ({ g, e: g.slice().sort((a, b) => a.parcela_numero - b.parcela_numero)[0] }))
+      .filter(({ e }) => e.total_parcelas === p.total && dentroDaTolerancia(e.valor, valor)
+        && Math.abs(T.diasEntre(e.data_compra, l.data)) <= 40
+        && T.semelhanca(p.base, (T.extrairParcela(e.descricao) || {}).base || e.descricao) >= 0.65)
+      .filter(({ e }) => ![...juntar.values()].some((j) => j.compraId === e.compra_id && j.parcela === p.atual))
+      .sort((a, b) => Math.abs(T.diasEntre(a.e.data_compra, l.data)) - Math.abs(T.diasEntre(b.e.data_compra, l.data)));
+    if (!cands.length) return;
+    const { g, e } = cands[0];
+    juntar.set(l.idx, { compraId: e.compra_id, parcela: p.atual, dataCompra: e.data_compra, descricao: e.descricao, parcelas: g.map((x) => x.parcela_numero).sort((a, b) => a - b) });
   });
   // À vista: mesma data (±1 dia), mesmo valor, um para um, só dentro do período do arquivo
   compras.filter((l) => !casamento.has(l.idx) && !parcelaDe(l)).forEach((l) => {
@@ -473,6 +502,12 @@ function classificarFatura(usuarioId, cartao, linhas, periodo, fatura, opcoes = 
       return r;
     }
     if (l.valor > 0) return classificarCredito(l, r);
+    const j = juntar.get(l.idx);
+    if (j) {
+      r.juntarCom = j;
+      r.existente = { id: null, descricao: j.descricao, valor: l.valor, data: j.dataCompra, parcela: j.parcelas.map((k) => `${k}/${p.total}`).join(', ') };
+      r.observacao = `Parcela ${p.atual}/${p.total} de uma compra que já tem as parcelas ${j.parcelas.join(', ')}: entra junto dela, sem repetir parcelas.`;
+    }
     // 1.2 (anotação 73.3): "SALDO ANTERIOR" soma na fatura, mas não é gasto novo (o gasto já contou no mês da compra)
     if (/\bsaldo anterior\b|\bsaldo (?:remanescente|devedor) (?:da )?fatura\b/.test(integ.normalizar(l.descricao))) {
       r.ajusteFatura = 'saldo_anterior'; r.observacao = 'Saldo anterior: soma nesta fatura, mas não conta como gasto novo.';
