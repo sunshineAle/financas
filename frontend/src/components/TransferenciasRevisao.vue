@@ -55,4 +55,11 @@ small { color: var(--cor-texto-suave); font-size: 12px; line-height: 1.4; }
 .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .botoes button { min-height: 44px; padding: 8px; white-space: normal; }
 .outra-origem { align-self: flex-end; min-height: 36px; border: 0; background: none; color: var(--cor-primaria); font: 600 12px var(--fonte-texto); cursor: pointer; }
+/* Pop-up de A revisar (tablet e PC): os dois lados da transferência à esquerda, decisão à direita */
+@container revisar (min-width: 620px) {
+  .item-transferencia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); align-items: center; column-gap: 20px; grid-auto-flow: row; }
+  .item-transferencia > * { grid-column: 1; }
+  .item-transferencia > .botoes { grid-column: 2; grid-row: 1; margin: 0; }
+  .item-transferencia > .outra-origem { grid-column: 2; grid-row: 2; justify-self: end; }
+}
 </style>

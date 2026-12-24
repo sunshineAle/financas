@@ -7,7 +7,7 @@
 // `centro` = botão central do rodapé; `acoes` = opções de lançamento do botão central (+ ou segurar).
 import {
   House, Landmark, ArrowLeftRight, CreditCard, ReceiptText, Target, Ellipsis,
-  ChartColumn, Tags, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Heart, FileUp, CalendarClock, ListChecks, Repeat, WandSparkles,
+  ChartColumn, Tags, ArrowDownLeft, ArrowUpRight, ArrowRightLeft, Heart, FileUp, CalendarClock, Repeat, WandSparkles,
 } from 'lucide-vue-next';
 
 // Versão 1.0 (modelo unificado): rodapé Início · Patrimônio · [Transações +] · Compromissos · Mais, sem submenu radial.
@@ -75,8 +75,7 @@ export function itemDaRota(g, rota) {
 // (Antigo) telas com TopoApp. Desde a anotação 63 TODAS as telas têm o mesmo topo; mantido só por compatibilidade.
 export const ROTAS_COM_TOPO = ['dashboard', 'contas', 'objetivos', 'transacoes', 'cartoes', 'dividas'];
 
-// Menu lateral do PC/web (anotação 62), nesta ordem. `revisar` = item "A revisar" (só aparece quando há itens;
-// o contador vem de /api/reserva/auto/pendentes, os mesmos itens do card "A revisar" no topo de Transações).
+// Menu lateral do PC/web (anotação 62), nesta ordem. "A revisar" não fica aqui: abre em pop-up pelos atalhos do Início, Transações e Metas.
 export const MENU_LATERAL = [
   // Versão 1.0 (homologação seção 20): Início · Patrimônio · Transações · Compromissos · Categorias · Relatórios.
   // O resto (Custo de vida, Regras, Dados e backup…) fica no painel da foto.
@@ -86,7 +85,6 @@ export const MENU_LATERAL = [
   { rota: '/compromissos', rotulo: 'Compromissos', dica: 'Cartões, crediários e dívidas', icone: CreditCard },
   { rota: '/orcamento', rotulo: 'Categorias', icone: Tags },
   { rota: '/relatorios', rotulo: 'Relatórios', icone: ChartColumn },
-  { rota: '/revisar', rotulo: 'A revisar', icone: ListChecks, revisar: true },
 ];
 
 // Para onde a seta "Voltar" do topo leva (null = sem seta; no lugar dela fica o logo "D").

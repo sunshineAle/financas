@@ -1,9 +1,10 @@
 <script setup>
-// 1.2: em Transações e Objetivos, no lugar da lista inteira, só uma faixa discreta que leva à página /revisar.
+// 1.2: em Transações e Objetivos, no lugar da lista inteira, só uma faixa discreta que leva a A revisar (página no celular, pop-up no tablet e PC).
 import { ref, onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ListChecks, ChevronRight } from 'lucide-vue-next';
 import { contarRevisar } from '../services/revisar.js';
+import { lancamentoSalvo } from '../services/lancamento.js';
 
 const props = defineProps({ versao: { type: Number, default: 0 } });
 const router = useRouter();
@@ -13,6 +14,7 @@ async function contar() {
 }
 onMounted(contar);
 watch(() => props.versao, contar);
+watch(lancamentoSalvo, contar);
 </script>
 
 <template>

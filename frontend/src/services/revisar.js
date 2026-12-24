@@ -1,5 +1,7 @@
+import { ref } from 'vue';
+
 // 1.2.2: quantos itens a página A revisar tem (guardar/resgatar pendentes + lançamentos sem categoria).
-// Usado pelo menu lateral, pelo card do Início e pela faixa de Transações/Metas.
+// Usado pelo card do Início e pela faixa de Transações/Metas.
 export async function contarRevisar() {
   const ler = async (url) => {
     try { const r = await fetch(url, { credentials: 'include' }); return r.ok ? await r.json() : null; } catch { return null; }
@@ -12,3 +14,5 @@ export async function contarRevisar() {
   const semCat = ((c && Array.isArray(c.itens)) ? c.itens : []).filter((i) => !ids.has(i.id));
   return pend.length + semCat.length + transfers.length;
 }
+
+export const revisarAberto = ref(false); // pop-up do tablet e PC (RevisarModal.vue)

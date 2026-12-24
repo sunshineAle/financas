@@ -18,6 +18,15 @@ import Importar from './views/Importar.vue';
 import CustosFixos from './views/CustosFixos.vue';
 import Regras from './views/Regras.vue';
 import { registrarTela } from './services/feedback.js';
+import { ehCelular } from './services/layout.js';
+import { revisarAberto } from './services/revisar.js';
+
+// Tablet e PC: A revisar abre em pop-up e a página atual continua atrás. Entrando direto pelo endereço, atrás fica o Início.
+function revisarEmJanela(to, from) {
+  if (ehCelular.value) return true;
+  revisarAberto.value = true;
+  return from.name && from.name !== 'login' ? false : '/';
+}
 
 // true quando a última navegação foi um "voltar" (botão voltar do celular/navegador ou router.back()).
 export const voltando = { valor: false };
@@ -37,7 +46,7 @@ const router = createRouter({
     { path: '/', name: 'dashboard', component: Dashboard, meta: { titulo: 'Início' } },
     { path: '/contas', name: 'contas', component: MeuDinheiro, meta: { titulo: 'Contas' } },
     { path: '/transacoes', name: 'transacoes', component: Transacoes, meta: { titulo: 'Transações' }, beforeEnter: (to) => (to.query.revisar ? { path: '/revisar' } : true) },
-    { path: '/revisar', name: 'revisar', component: () => import('./views/Revisar.vue'), meta: { titulo: 'A revisar' } },
+    { path: '/revisar', name: 'revisar', component: () => import('./views/Revisar.vue'), meta: { titulo: 'A revisar' }, beforeEnter: revisarEmJanela },
     { path: '/patrimonio', name: 'patrimonio', component: () => import('./views/Patrimonio.vue'), meta: { titulo: 'Patrimônio' } },
     { path: '/compromissos', name: 'compromissos', component: () => import('./views/Compromissos.vue'), meta: { titulo: 'Compromissos' } },
     { path: '/cartoes', name: 'cartoes', component: Cartoes, meta: { titulo: 'Cartões e Crédito' } },

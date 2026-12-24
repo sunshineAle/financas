@@ -1,5 +1,4 @@
 <script setup>
-import { contarRevisar } from '../services/revisar.js';
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Pin, PinOff } from 'lucide-vue-next';
@@ -9,6 +8,7 @@ import LancamentoModal from './LancamentoModal.vue';
 import RecorrenciaModal from './RecorrenciaModal.vue';
 import MenuAdicionarWeb from './MenuAdicionarWeb.vue';
 import RegraModal from './RegraModal.vue';
+import RevisarModal from './RevisarModal.vue';
 import { novaRegraAberta, acaoRapidaFoiSalva } from '../services/acoesRapidas.js';
 import { avisar as avisarRegra } from '../services/avisos.js';
 import TopoApp from './TopoApp.vue';
@@ -24,7 +24,6 @@ const usuario = ref(null);
 
 const chaveTela = computed(() => (route.name === 'transacoes' ? `t${remontagemTransacoes.value}` : 'p'));
 function itemAtivo(item) {
-  if (item.revisar) return route.path === '/revisar';
   if (item.rota === '/transacoes') return route.path === '/transacoes';
   if (item.rota === '/orcamento') return route.path === '/orcamento';
   // 1.0: as páginas que "moram" num grupo (Contas/Objetivos em Patrimônio, Cartões/Dívidas em Compromissos) acendem o item do grupo
@@ -81,17 +80,7 @@ function aoApontar(e) {
   // toque fora do menu aberto (tablet): recolhe
   if (aberto.value && !fixo.value && e.pointerType !== 'mouse' && menuRef.value && !menuRef.value.contains(e.target)) aberto.value = false;
 }
-watch(() => route.fullPath, () => { if (ultimoPonteiro !== 'mouse' && !fixo.value) aberto.value = false; atualizarRevisar(); });
-
-// "A revisar": os mesmos itens do card "A revisar" do topo de Transações (guardar/resgatar do extrato sem decisão).
-const qtdRevisar = ref(0);
-async function atualizarRevisar() {
-  if (ehCelular.value) return;
-  try {
-    qtdRevisar.value = await contarRevisar();
-  } catch { qtdRevisar.value = 0; }
-}
-const itensMenu = computed(() => MENU_LATERAL.filter((i) => !i.revisar || qtdRevisar.value > 0));
+watch(() => route.fullPath, () => { if (ultimoPonteiro !== 'mouse' && !fixo.value) aberto.value = false; });
 
 // Anotação 107: resultado do primeiro backup no Google, feito na tela de acesso logo depois do cadastro.
 onMounted(() => {
@@ -108,7 +97,6 @@ onMounted(async () => {
     return;
   }
   usuario.value = await resposta.json();
-  atualizarRevisar();
 });
 onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', aoApontar, true); });
 </script>
@@ -129,18 +117,17 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
         <MenuAdicionarWeb :expandido="expandido" />
         <nav class="nav-lateral" aria-label="Navegação principal">
           <router-link
-            v-for="item in itensMenu"
+            v-for="item in MENU_LATERAL"
             :key="item.rota"
             :to="item.rota"
             class="item-nav"
             :class="{ ativo: itemAtivo(item) }"
             :title="expandido ? (item.dica || null) : (item.dica ? `${item.rotulo} (${item.dica})` : item.rotulo)"
-            :aria-label="item.revisar ? `${item.rotulo}: ${qtdRevisar}` : item.rotulo"
+            :aria-label="item.rotulo"
             :aria-current="itemAtivo(item) ? 'page' : null"
           >
             <span class="icone-caixa">
               <component :is="item.icone" :size="20" :stroke-width="1.8" class="icone-nav" />
-              <span v-if="item.revisar" class="contador" aria-hidden="true">{{ qtdRevisar > 99 ? '99+' : qtdRevisar }}</span>
             </span>
             <span class="rotulo-texto">{{ item.rotulo }}</span>
           </router-link>
@@ -165,6 +152,7 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
     <LancamentoModal />
     <!-- Homologação 1.0, seção 12: "Criar recorrência" e "Regra de transação" do "+" -->
     <RecorrenciaModal />
+    <RevisarModal />
     <RegraModal :aberto="novaRegraAberta" :inicial="{}" @fechar="novaRegraAberta = false" @salvo="(r) => { novaRegraAberta = false; acaoRapidaFoiSalva(); avisarRegra(r && r.aplicadas ? `Regra criada e aplicada a ${r.aplicadas} transações.` : 'Regra criada.', { rota: '/regras' }); }" />
     <AvisoToast />
   </div>
@@ -186,6 +174,8 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
 }
 
 .trilho { position: sticky; top: 0; height: 100vh; z-index: 60; }
+/* Com uma janela aberta (Modal.vue), o menu fica atrás do fundo escuro: no tablet ele cobria a borda da janela. */
+:global(html[data-janela-aberta] .trilho) { z-index: 39; }
 
 .sidebar {
   position: absolute;
@@ -263,11 +253,6 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
   color: #ffffff;
 }
 
-.contador {
-  position: absolute; top: -7px; right: -9px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
-  background: var(--cor-alerta, #d98a00); color: #1b1300; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
-  box-shadow: 0 0 0 2px var(--cor-fundo-sidebar);
-}
 
 .rodape-sidebar {
   display: flex;

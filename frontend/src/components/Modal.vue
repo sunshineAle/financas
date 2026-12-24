@@ -1,3 +1,9 @@
+<script>
+// Janelas empilhadas (ex.: Escolher categoria por cima de A revisar): a página só volta a rolar quando a última fecha.
+let travas = 0;
+function contarTrava(n) { travas = Math.max(0, travas + n); document.documentElement.style.overflow = travas ? 'hidden' : ''; document.documentElement.toggleAttribute('data-janela-aberta', travas > 0); }
+</script>
+
 <script setup>
 // Janela (pop-up) base do sistema. Uso: <Modal :aberto="x" titulo="..." @fechar="x = false"> ...conteúdo... </Modal>
 // Celular (<=768px): FOLHA que sobe da base, com alça, cantos de cima arredondados e rodapé fixo.
@@ -26,6 +32,8 @@ const fundo = fecharNoFundo(() => emit('fechar'));
 const caixa = ref(null);
 useArrastarParaFechar(caixa, () => emit('fechar')); // celular: arrastar a folha para baixo fecha
 let anterior = null;
+let travou = false;
+function travar(sim) { if (sim !== travou) { travou = sim; contarTrava(sim ? 1 : -1); } }
 // Teclado virtual: a folha acompanha a área visível (visualViewport) para o campo e Salvar/Cancelar não ficarem escondidos.
 const vv = typeof window !== 'undefined' ? window.visualViewport : null;
 const altura = ref(0);
@@ -73,7 +81,7 @@ watch(
       window.addEventListener('keydown', aoApertarTecla);
       vv?.addEventListener('resize', ajustarTeclado); vv?.addEventListener('scroll', ajustarTeclado);
       if (vv) { altura.value = Math.round(vv.height); topo.value = Math.round(vv.offsetTop); }
-      document.documentElement.style.overflow = 'hidden';
+      travar(true);
       await nextTick();
       if (caixa.value?.parentElement) caixa.value.parentElement.dataset.modalAtivo = 'true';
       const alvo = caixa.value?.querySelector('[autofocus], input:not([type=hidden]), select, textarea') || caixa.value;
@@ -82,7 +90,7 @@ watch(
       if (caixa.value?.parentElement) caixa.value.parentElement.dataset.modalAtivo = 'false';
       window.removeEventListener('keydown', aoApertarTecla);
       vv?.removeEventListener('resize', ajustarTeclado); vv?.removeEventListener('scroll', ajustarTeclado);
-      document.documentElement.style.overflow = '';
+      travar(false);
       anterior?.focus?.({ preventScroll: true });
     }
   },
@@ -92,7 +100,7 @@ watch(
 onUnmounted(() => {
   window.removeEventListener('keydown', aoApertarTecla);
   vv?.removeEventListener('resize', ajustarTeclado); vv?.removeEventListener('scroll', ajustarTeclado);
-  document.documentElement.style.overflow = '';
+  travar(false);
 });
 </script>
 

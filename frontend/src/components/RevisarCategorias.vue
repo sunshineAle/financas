@@ -267,6 +267,12 @@ async function ignorar(it) {
 .campos.dois { grid-template-columns: 1fr 1fr; }
 @media (min-width: 1100px) { .campos { width: 100%; max-width: 360px; margin-left: auto; } }
 .campos .sf-botao { min-height: 44px; padding: 0 14px; }
+/* Pop-up de A revisar (tablet e PC): lançamento à esquerda, ações à direita */
+@container revisar (min-width: 620px) {
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) 232px; align-items: center; gap: 4px 20px; }
+  .item .pela-regra { grid-column: 1; }
+  .item .campos { grid-column: 2; grid-row: 1; max-width: none; margin: 0; }
+}
 .mais { margin-top: 10px; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid var(--cor-borda); background: none; color: var(--cor-texto); font: 600 14px var(--fonte-texto); cursor: pointer; }
 .edicao { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .edicao :deep(.linha-tx) { margin: 0 -6px; }

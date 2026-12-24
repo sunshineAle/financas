@@ -117,4 +117,11 @@ async function decidir(p, acao) {
 .botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .botoes.tres { grid-template-columns: 1.2fr 1fr 1fr; }
 .botoes .sf-botao { min-height: 42px; width: 100%; padding: 0 8px; }
+/* Pop-up de A revisar (tablet e PC): lançamento à esquerda, meta e botões à direita */
+@container revisar (min-width: 620px) {
+  .item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 46%); align-items: center; gap: 8px 20px; }
+  .item > * { grid-column: 2; }
+  .campos.dois { grid-template-columns: minmax(0, 1fr) 104px; }
+  .item .linha-revisar { grid-column: 1; grid-row: 1 / span 3; }
+}
 </style>
