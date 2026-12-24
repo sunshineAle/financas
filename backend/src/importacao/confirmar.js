@@ -119,8 +119,12 @@ function removerTransacao(t) {
 
 // Lançamentos de cartão: exclui a compra inteira (todas as parcelas da mesma compra_id) e os créditos-espelho de um
 // estorno feito depois no app (mesmo vínculo). Devolve quantos excluiu.
-function removerCompraCartao(l) {
-  let n = dados.excluirOnde('lancamentos_cartao', 'compra_id = ? AND cartao_id = ?', [l.compra_id, l.cartao_id]);
+// Ficam as parcelas que outra importação ainda ativa juntou a esta compra (anotação 114.1).
+function removerCompraCartao(l, importacaoId) {
+  let n = dados.excluirOnde('lancamentos_cartao', `compra_id = ? AND cartao_id = ? AND id NOT IN (
+    SELECT i.registro_id FROM importacao_itens i JOIN importacoes m ON m.id = i.importacao_id
+    WHERE i.tabela = 'lancamentos_cartao' AND i.acao = 'inserido' AND i.antes LIKE '%"juntada":true%' AND i.excluido_em IS NULL
+      AND m.desfeita_em IS NULL AND m.excluido_em IS NULL AND m.id <> ?)`, [l.compra_id, l.cartao_id, importacaoId]);
   if (l.vinculo && l.tipo_mov === 'estornada') n += dados.excluirOnde('lancamentos_cartao', "vinculo = ? AND tipo_mov = 'estorno' AND id NOT IN (SELECT registro_id FROM importacao_itens WHERE excluido_em IS NULL AND acao = 'inserido')", [l.vinculo]);
   return n;
 }
@@ -380,9 +384,10 @@ function gravarFatura(ctx, cartao, linhas) {
           const rec = dados.inserir('lancamentos_cartao', {
             cartao_id: cartao.id, usuario_id: usuarioId, compra_id: base.compra_id, descricao,
             valor: Math.abs(valor), data_compra: base.data_compra, parcela_numero: k, total_parcelas: p.total,
-            categoria_id: categoriaId || base.categoria_id || null, id_externo: k === n ? idExterno : null, tipo_mov: null,
+            categoria_id: categoriaId || base.categoria_id || null, subcategoria: !categoriaId || categoriaId === base.categoria_id ? base.subcategoria || null : null, id_externo: k === n ? idExterno : null, tipo_mov: null,
           });
-          registrar(importacao.id, 'lancamentos_cartao', rec.id, formato, 'inserido', null);
+          // `juntada`: a compra já existia. Desfazer esta importação tira só esta parcela, nunca a compra inteira.
+          registrar(importacao.id, 'lancamentos_cartao', rec.id, formato, 'inserido', { juntada: true });
           if (k === n) primeira = rec; else resultado.projetadas = (resultado.projetadas || 0) + 1;
         }
         inseridas.set(l.idx, primeira);
@@ -492,7 +497,8 @@ function desfazer(usuarioId, importacaoId) {
       } else if (it.tabela === 'lancamentos_cartao') {
         const l = dados.buscar('lancamentos_cartao', it.registro_id);
         if (!l) continue;
-        if (it.acao === 'inserido') removidos += removerCompraCartao(l);
+        if (it.acao === 'inserido' && antes && antes.juntada) { if (dados.excluir('lancamentos_cartao', l.id)) removidos++; }
+        else if (it.acao === 'inserido') removidos += removerCompraCartao(l, imp.id);
         else if (it.acao === 'atualizado' && antes) {
           const campos = {};
           if (antes.valor !== undefined) campos.valor = antes.valor;
@@ -519,7 +525,7 @@ function desfazer(usuarioId, importacaoId) {
         if (t) { removerTransacao(t); removidos++; }
       } else if (it.tabela === 'lancamentos_cartao') {
         const l = dados.buscar('lancamentos_cartao', it.registro_id);
-        if (l) removidos += removerCompraCartao(l);
+        if (l && dados.excluir('lancamentos_cartao', l.id)) removidos++; // cada parcela inserida tem o próprio item
       }
     }
     dados.atualizar('importacoes', imp.id, { desfeita_em: dados.agora() });
