@@ -17,7 +17,7 @@ export const TOURS = {
     { icone: CircleUserRound, titulo: 'Sua foto', texto: 'Avisos do app e o menu completo: backup, segurança e configurações.' },
   ] },
   inicio: { titulo: 'Como usar o Início', passos: [
-    { icone: Wallet, titulo: 'Saldo do mês', texto: 'O que entrou menos o que saiu no seu mês financeiro.' },
+    { icone: Wallet, titulo: 'Disponível agora', texto: 'Quanto você pode usar agora nas contas correntes e em dinheiro. O Saldo do mês fica em Atividade recente.' },
     { icone: CalendarRange, titulo: 'Previsão', texto: 'Escolha um mês futuro no filtro para ver o saldo previsto, mantendo as parcelas e o custo de vida.' },
     { icone: Scale, titulo: 'Seus saldos', texto: 'Contas, guardado, faturas e dívidas. As cores do contorno mostram quanto cada um pesa.' },
   ] },

@@ -20,12 +20,12 @@ export const AJUDA_SECOES = {
       'Escolha um mês futuro no filtro para ver o previsto.',
     ],
   },
-  'saldo.emConta': {
-    titulo: 'Em conta hoje',
+  'inicio.disponivel': {
+    titulo: 'Disponível agora',
     texto: [
-      'É o dinheiro que está nas suas contas agora. Não muda com o mês escolhido.',
-      'É diferente do Saldo do mês, que é o que entrou menos o que saiu no período. Uma compra no cartão já conta no Saldo do mês, mas só sai da conta quando você paga a fatura.',
-      'O que está guardado em metas e investimentos não entra aqui.',
+      'É quanto você consegue usar agora: a soma das contas correntes e do dinheiro em espécie. Não muda com o mês escolhido.',
+      'Não entram poupança, corretora, vale-benefício, metas, investimentos nem o limite do cartão. Conta negativa não desconta.',
+      'O Saldo do mês fica em Atividade recente, e o Patrimônio, em Seus saldos.',
     ],
   },
   'inicio.previsto': {

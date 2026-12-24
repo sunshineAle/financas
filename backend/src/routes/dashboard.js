@@ -264,8 +264,16 @@ router.get('/', exigirAutenticacao, (req, res) => {
     patrimonio: patrimonioLiquido,
   };
 
+  // "Disponível agora" (anotação 117.2, pedido do dono em 24/12): só o que dá para usar já, sem investimento nem guardado.
+  // Entram conta corrente, dinheiro e "outra"; poupança, corretora e benefício ficam fora. Conta negativa vale zero.
+  const disponivel = db
+    .prepare("SELECT saldo FROM contas WHERE usuario_id = ? AND excluido_em IS NULL AND COALESCE(tipo, 'corrente') IN ('corrente', 'dinheiro', 'outra')")
+    .all(usuarioId)
+    .reduce((s, c) => s + Math.max(0, Math.round((c.saldo || 0) * 100)), 0) / 100;
+
   res.json({
     periodo,
+    disponivel,
     saldos,
     reservaResumo,
     patrimonioLiquido,

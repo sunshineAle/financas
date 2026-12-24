@@ -15,7 +15,6 @@ import DashNumero from '../components/DashNumero.vue';
 import DashRosca from '../components/DashRosca.vue';
 import Valor from '../components/Valor.vue';
 import AjudaSecao from '../components/AjudaSecao.vue';
-import EmContaHoje from '../components/EmContaHoje.vue';
 import SeusSaldos from '../components/SeusSaldos.vue';
 import { deveReabrir } from '../services/retornoPatrimonio.js';
 import { acaoRapidaSalva } from '../services/acoesRapidas.js';
@@ -62,6 +61,8 @@ watch(() => periodo.value.chave, () => { composicaoAberta.value = false; });
 const nomeMesPrevisto = computed(() => String(previsao.value?.rotulo || '').replace(/ de \d{4}$/, ''));
 const saldoDoMes = computed(() => entradasDoMes.value - despesasDoMes.value);
 const pctDe = (v) => { const t = entradasDoMes.value + despesasDoMes.value; return t > 0 ? Math.round((v / t) * 100) : 0; };
+// Disponível agora (anotação 117.2): só o dinheiro de uso do dia a dia. A regra fica em routes/dashboard.js.
+const disponivel = computed(() => dados.value?.disponivel || 0);
 const palavraPeriodo = computed(() => (anoInteiro.value ? 'no ano' : 'no mês'));
 const rotuloSaldoPeriodo = computed(() => (anoInteiro.value ? 'Saldo do ano' : previsao.value ? `Previsto para ${nomeMesPrevisto.value}` : 'Saldo do mês'));
 
@@ -71,17 +72,7 @@ const partesOrbe = computed(() => [
   { nome: 'Saídas', valor: despesasDoMes.value, cor: 'var(--cor-saida)' },
 ]);
 
-// --- Patrimônio: saldo nas contas + Reserva de Liberdade − faturas abertas − dívidas ------------
 const reserva = computed(() => dados.value?.reservaResumo || null);
-const valorReserva = computed(() => reserva.value?.total || 0);
-const saldoContas = computed(() => dados.value?.totalContas || 0);
-const totalDividas = computed(() => dados.value?.totalDividas || 0);
-const totalFaturasAbertas = computed(() => dados.value?.totalFaturasAbertas || 0);
-// Patrimônio líquido = contas + Reserva de Liberdade − faturas abertas − dívidas. Vem pronto do backend (cálculo único em
-// routes/patrimonio.js, o mesmo da janela de detalhe); a conta local fica só de reserva para respostas antigas.
-const patrimonio = computed(() => (typeof dados.value?.patrimonioLiquido === 'number'
-  ? dados.value.patrimonioLiquido
-  : Math.round((saldoContas.value + valorReserva.value - totalFaturasAbertas.value - totalDividas.value) * 100) / 100));
 // Detalhe do patrimônio (anotação 60): agora pela linha "Patrimônio" da legenda do orbe (homologação 1.0, seção 1).
 const patrimonioAberto = ref(false);
 
@@ -191,39 +182,20 @@ onMounted(async () => {
 <template>
   <div v-if="!carregando && dados" v-deslizar-mes class="pagina" :class="{ atualizando }">
     <!-- Orbe solto no topo, fora de qualquer card, com parallax sutil ao rolar -->
-    <section class="palco" aria-label="Saldo do período">
+    <section class="palco" aria-label="Disponível agora">
       <div class="palco-textos">
         <span class="pequena">{{ saudacao }}<template v-if="primeiroNome">, {{ primeiroNome }}</template></span>
         <span class="linha-valor">
-          <button v-if="previsao" type="button" class="palco-valor valor-botao" :class="{ negativo: saldoDoMes < 0 }" :aria-expanded="composicaoAberta" aria-controls="composicao-previsto" :aria-label="`${rotuloSaldoPeriodo}: ver a composição`" @click="composicaoAberta = !composicaoAberta"><DashNumero :valor="saldoDoMes" /></button>
-          <strong v-else class="palco-valor" :class="{ negativo: saldoDoMes < 0 }"><DashNumero :valor="saldoDoMes" /></strong>
+          <strong class="palco-valor" data-disponivel><DashNumero :valor="disponivel" /></strong>
           <BotaoOlho class="olho-valor" :tamanho="36" />
         </span>
-        <span class="palco-rotulo">{{ rotuloSaldoPeriodo }} <span v-if="!previsao" class="periodo">· {{ intervaloTxt || rotuloPeriodo }}</span><AjudaSecao :secao="previsao ? 'inicio.previsto' : 'inicio.saldo'" /></span>
-        <EmContaHoje v-if="!previsao" :valor="saldoContas" />
-        <transition name="desce">
-          <ul v-if="previsao && composicaoAberta" id="composicao-previsto" class="composicao" data-composicao-previsto>
-            <li><span>+ Entradas previstas</span><b class="numero-tabular"><Valor :valor="previsao.entradas" /></b></li>
-            <li><span>− Custo de vida</span><b class="numero-tabular"><Valor :valor="previsao.custoDeVida" /></b></li>
-            <li><span>− Parcelas do cartão no mês</span><b class="numero-tabular"><Valor :valor="previsao.parcelasCartao" /></b></li>
-            <li><span>− Parcelas de dívidas e acordos</span><b class="numero-tabular"><Valor :valor="previsao.parcelasDividas" /></b></li>
-            <li v-if="previsao.saidasLancadas > 0"><span>− Já lançado para o mês</span><b class="numero-tabular"><Valor :valor="previsao.saidasLancadas" /></b></li>
-            <li class="total" :class="{ neg: previsao.saldo < 0 }"><span>= Previsto</span><b class="numero-tabular"><Valor :valor="previsao.saldo" /></b></li>
-            <li v-if="previsao.semEntradas" class="nota-comp">Sem entradas nos últimos meses: a previsão considera só as saídas.</li>
-          </ul>
-        </transition>
+        <span class="palco-rotulo">Disponível agora<AjudaSecao secao="inicio.disponivel" /></span>
       </div>
       <div class="palco-orbe" :style="{ transform: `translate3d(0, ${deslocamento.toFixed(1)}px, 0)` }">
         <Orbe :partes="partesOrbe" :tamanho="460" />
         <ul class="legenda-orbe">
           <li><i class="ponto entrada"></i><span>Entradas</span><b class="numero-tabular"><Valor :valor="entradasDoMes" /></b><small>{{ pctDe(entradasDoMes) }}%</small></li>
           <li><i class="ponto saida"></i><span>Saídas</span><b class="numero-tabular"><Valor :valor="despesasDoMes" /></b><small>{{ pctDe(despesasDoMes) }}%</small></li>
-          <li class="item-patrimonio">
-            <button type="button" class="leg-botao" aria-haspopup="dialog" :aria-label="`Patrimônio líquido: ver Ativos e Passivos`" @click="router.push('/patrimonio')">
-              <i class="ponto patrimonio"></i><span>Patrimônio</span><b class="numero-tabular"><Valor :valor="patrimonio" /></b>
-            </button>
-            <AjudaSecao secao="inicio.patrimonio" />
-          </li>
         </ul>
       </div>
     </section>
@@ -251,6 +223,23 @@ onMounted(async () => {
         <!-- 2. Atividade recente ---------------------------------------------- -->
         <section class="cartao">
           <div class="cabeca"><h2>Atividade recente</h2><button type="button" class="link" @click="ir('/transacoes')">Ver tudo</button></div>
+          <!-- Saldo do mês (ou o previsto, em mês futuro): saiu do topo e fica com as transações (117.2) -->
+          <div class="saldo-periodo" data-saldo-periodo>
+            <span class="sp-rotulo">{{ rotuloSaldoPeriodo }} <span v-if="!previsao" class="periodo">· {{ intervaloTxt || rotuloPeriodo }}</span><AjudaSecao :secao="previsao ? 'inicio.previsto' : 'inicio.saldo'" /></span>
+            <button v-if="previsao" type="button" class="sp-valor valor-botao numero-tabular" :class="{ negativo: saldoDoMes < 0 }" :aria-expanded="composicaoAberta" aria-controls="composicao-previsto" :aria-label="`${rotuloSaldoPeriodo}: ver a composição`" @click="composicaoAberta = !composicaoAberta"><Valor :valor="saldoDoMes" /></button>
+            <b v-else class="sp-valor numero-tabular" :class="{ negativo: saldoDoMes < 0 }"><Valor :valor="saldoDoMes" /></b>
+          </div>
+          <transition name="desce">
+            <ul v-if="previsao && composicaoAberta" id="composicao-previsto" class="composicao" data-composicao-previsto>
+              <li><span>+ Entradas previstas</span><b class="numero-tabular"><Valor :valor="previsao.entradas" /></b></li>
+              <li><span>− Custo de vida</span><b class="numero-tabular"><Valor :valor="previsao.custoDeVida" /></b></li>
+              <li><span>− Parcelas do cartão no mês</span><b class="numero-tabular"><Valor :valor="previsao.parcelasCartao" /></b></li>
+              <li><span>− Parcelas de dívidas e acordos</span><b class="numero-tabular"><Valor :valor="previsao.parcelasDividas" /></b></li>
+              <li v-if="previsao.saidasLancadas > 0"><span>− Já lançado para o mês</span><b class="numero-tabular"><Valor :valor="previsao.saidasLancadas" /></b></li>
+              <li class="total" :class="{ neg: previsao.saldo < 0 }"><span>= Previsto</span><b class="numero-tabular"><Valor :valor="previsao.saldo" /></b></li>
+              <li v-if="previsao.semEntradas" class="nota-comp">Sem entradas nos últimos meses: a previsão considera só as saídas.</li>
+            </ul>
+          </transition>
           <ul v-if="atividade.length" class="lista">
             <li v-for="t in atividade" :key="t.id" class="item-tx">
               <LinhaTransacao :t="t" :info="infoDe(t)" rotulo-abrir="ver em Transações" @abrir="ir('/transacoes')" />
@@ -376,18 +365,16 @@ onMounted(async () => {
 <style scoped>
 .pagina { display: flex; flex-direction: column; max-width: 1200px; width: 100%; margin: 0 auto; transition: opacity var(--anim-padrao) ease; } /* seção 17: centralizado, largura máxima */
 .pagina.atualizando { opacity: 0.65; }
-/* Patrimônio na legenda do orbe (homologação 1.0, seção 1): informativo, não entra no gráfico; toque abre Ativos | Passivos */
-.item-patrimonio { gap: 2px !important; }
-.leg-botao { display: inline-flex; align-items: center; gap: 7px; padding: 4px 2px; min-height: 32px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 8px; }
-.leg-botao:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.leg-botao:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
-.ponto.patrimonio { background: linear-gradient(135deg, var(--meta-violeta-medio, #5E18D8), var(--cor-investimento, #1597A8)); }
-@media (max-width: 480px) { .item-patrimonio { flex-basis: 100%; justify-content: center; } }
+/* Saldo do mês no card das transações (117.2) */
+.saldo-periodo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; font-size: 13.5px; padding-bottom: 8px; border-bottom: 1px solid var(--cor-borda); }
+.sp-rotulo { font-weight: 600; }
+.sp-valor { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.sp-valor.negativo { color: var(--cor-saida-texto, var(--cor-saida)); }
 /* Valor previsto: tocar mostra a composição */
 .valor-botao { background: none; border: 0; padding: 0; color: inherit; cursor: pointer; border-radius: 10px; text-decoration: underline dotted color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 6px; text-decoration-thickness: 2px; }
 .valor-botao.negativo { color: var(--cor-saida); }
 .valor-botao:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 4px; }
-.composicao { list-style: none; margin: 10px 0 0; padding: 10px 14px; width: min(340px, 92vw); border-radius: 14px; background: var(--cor-card); border: 1px solid var(--cor-card-borda); text-align: left; }
+.composicao { list-style: none; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--cor-card); border: 1px solid var(--cor-card-borda); text-align: left; }
 .composicao li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 13.5px; color: var(--cor-texto-suave); }
 .composicao li b { color: var(--cor-texto); font-weight: 600; }
 .composicao li.total { border-top: 1px solid var(--cor-borda); margin-top: 3px; padding-top: 7px; font-weight: 700; color: var(--cor-texto); }

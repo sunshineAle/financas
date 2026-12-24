@@ -9,7 +9,6 @@ import AvisoRevisar from '../components/AvisoRevisar.vue';
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
-import EmContaHoje from '../components/EmContaHoje.vue';
 import TopoValor from '../components/TopoValor.vue';
 import AbasSeletor from '../components/AbasSeletor.vue';
 import CardPadrao from '../components/CardPadrao.vue';
@@ -59,8 +58,6 @@ function limparFiltroCategoria() { filtroCategoria.value = ''; filtroReceita.val
 const transacoes = ref([]);
 const resumo = ref({ entradas: 0, saidas: 0, resultado: 0, quantidade: 0 });
 const contas = ref([]);
-// "Em conta hoje" (117.2): saldo das contas; com o filtro de conta ligado, só o daquela conta.
-const emContaHoje = computed(() => contas.value.filter((c) => !filtroConta.value || String(c.id) === String(filtroConta.value)).reduce((s, c) => s + (Number(c.saldo) || 0), 0));
 const categorias = ref([]);
 const carregando = ref(true);
 
@@ -681,7 +678,6 @@ const semFiltros = computed(() => !filtroConta.value && !filtroTipo.value && !fi
 
       <TopoValor v-if="modo === 'blocos'" tema="entrada" :variante="1" rotulo="Saldo do mês" :periodo="periodoTxt" :valor="saldoAnim" :linhas="[{ rotulo: 'Entradas', valor: entradasAnim }, { rotulo: 'Saídas', valor: saidasAnim }]">
         <template #rotulo>Saldo do mês<AjudaSecao v-if="resumo.quantidadeCartao" secao="transacoes.cartao" /></template>
-        <EmContaHoje class="em-conta-topo" :valor="emContaHoje" />
         <div class="sobra">
           <BarraDegrade :pct="sobra.pct" de="var(--entrada-ceu-medio)" ate="var(--cor-sobre-cor)" :altura="8" />
           <span class="sobra-texto">{{ sobra.texto }}</span>
@@ -976,7 +972,6 @@ const semFiltros = computed(() => !filtroConta.value && !filtroTipo.value && !fi
 
 .painel-filtro { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 
-.em-conta-topo { align-self: flex-start; }
 .sobra { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .sobra-texto { font-size: 12.5px; opacity: 0.92; }
 .dica-pix { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--cor-borda); font-size: 13px; color: var(--cor-texto-suave); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
