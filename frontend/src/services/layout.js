@@ -1,4 +1,4 @@
-// Decide, pela largura da tela, se o app mostra o rodapé (celular) ou o menu lateral (PC/web).
+// Decide, pela largura da tela, se o app mostra o rodapé (celular) ou a barra flutuante (tablet e PC).
 // O ponto de corte fica aqui, num lugar só.
 import { ref } from 'vue';
 

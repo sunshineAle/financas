@@ -76,9 +76,6 @@ window.fetch = async (url, opcoes = {}) => {
   });
 };
 
-// Prévia do menu: começa sem as dicas de cada página, para não cobrir o que está sendo comparado (dá para religar no Manual).
-try { if (!localStorage.getItem('sf:tours')) localStorage.setItem('sf:tours', JSON.stringify({ vistos: [], ligado: false })); } catch { /* sem armazenamento */ }
-
 // Botão "Reiniciar demonstração" (usado pela faixa no topo)
 window.__reiniciarDemo = () => {
   globalThis.__BANCO_DEMO.apagarSalvo();
@@ -91,7 +88,7 @@ function montarAviso() {
   const faixa = document.createElement('div');
   faixa.className = 'faixa-demo';
   const est = document.createElement('style');
-  est.textContent = '@media (max-width:768px){.faixa-demo{bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;right:8px !important;max-width:calc(100% - 16px);font-size:11px !important;z-index:25 !important}}@media (min-width:769px) and (max-width:1500px){.faixa-demo{bottom:122px !important;z-index:25 !important}}';
+  est.textContent = '@media (max-width:768px){.faixa-demo{bottom:calc(88px + env(safe-area-inset-bottom,0px)) !important;right:8px !important;max-width:calc(100% - 16px);font-size:11px !important;z-index:25 !important}}';
   document.head.appendChild(est);
   faixa.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;background:#f5b942;color:#241a00;font:600 12px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35)';
   faixa.innerHTML = '<span>Demonstração · dados só neste navegador</span>';

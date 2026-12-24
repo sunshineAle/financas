@@ -2,7 +2,6 @@
 import { useRouter } from 'vue-router';
 import { Info, TriangleAlert, Check, Sparkles, Trash2 } from 'lucide-vue-next';
 import { avisos, dispensar, pausar, retomar } from '../services/avisos.js';
-import { menuFlutuante } from '../services/estiloMenu.js';
 import { ehCelular } from '../services/layout.js';
 
 const router = useRouter();
@@ -16,7 +15,7 @@ function acionar(a, b) { dispensar(a.id); if (b.acao) b.acao(); }
 </script>
 
 <template>
-  <div class="avisos" :class="{ celular: ehCelular, flutuante: menuFlutuante }" aria-live="polite">
+  <div class="avisos" :class="{ celular: ehCelular, flutuante: !ehCelular }" aria-live="polite">
     <transition-group name="aviso">
       <div v-for="a in avisos" :key="a.id" class="aviso" :class="[a.tipo, { 'com-acoes': a.acoes && a.acoes.length }]" role="status"
         @mouseenter="pausar(a.id)" @mouseleave="retomar(a.id)" @focusin="pausar(a.id)" @focusout="retomar(a.id)">

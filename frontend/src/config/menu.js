@@ -1,4 +1,4 @@
-// Estrutura do menu: UM arquivo só. O rodapé do celular e o menu lateral do PC/web leem daqui,
+// Estrutura do menu: UM arquivo só. O rodapé do celular e a barra flutuante do tablet e do PC leem daqui,
 // então reorganizar (mover uma tela de grupo, trocar nome ou ícone) não mexe em nenhuma tela.
 //
 // Cada grupo vira um botão do rodapé (Início · Contas · Transações · Cartões · Mais).
@@ -19,7 +19,7 @@ export const GRUPOS = [
   { id: 'compromissos', rotulo: 'Compromissos', icone: CreditCard, itens: [{ rota: '/compromissos', rotulo: 'Compromissos', rotuloCurto: 'Compromissos', icone: CreditCard }] },
   {
     id: 'mais', rotulo: 'Mais', icone: Ellipsis,
-    // No celular o botão "Mais" abre a tela /mais (lista de configurações), que lista tudo isto; no PC/web são itens do menu lateral.
+    // No celular o botão "Mais" abre a tela /mais (lista de configurações), que lista tudo isto.
     rotaCelular: '/mais',
     itens: [
       { rota: '/relatorios', rotulo: 'Relatórios', icone: ChartColumn },
@@ -91,18 +91,6 @@ export function itemDaRota(g, rota) {
 
 // (Antigo) telas com TopoApp. Desde a anotação 63 TODAS as telas têm o mesmo topo; mantido só por compatibilidade.
 export const ROTAS_COM_TOPO = ['dashboard', 'contas', 'objetivos', 'transacoes', 'cartoes', 'dividas'];
-
-// Menu lateral do PC/web (anotação 62), nesta ordem. "A revisar" não fica aqui: abre em pop-up pelos atalhos do Início, Transações e Metas.
-export const MENU_LATERAL = [
-  // Versão 1.0 (homologação seção 20): Início · Patrimônio · Transações · Compromissos · Categorias · Relatórios.
-  // O resto (Custo de vida, Regras, Dados e backup…) fica no painel da foto.
-  { rota: '/', rotulo: 'Início', icone: House },
-  { rota: '/patrimonio', rotulo: 'Patrimônio', dica: 'Contas, Metas e Investimentos', icone: Landmark },
-  { rota: '/transacoes', rotulo: 'Transações', icone: ArrowLeftRight },
-  { rota: '/compromissos', rotulo: 'Compromissos', dica: 'Cartões, crediários e dívidas', icone: CreditCard },
-  { rota: '/orcamento', rotulo: 'Categorias', icone: Tags },
-  { rota: '/relatorios', rotulo: 'Relatórios', icone: ChartColumn },
-];
 
 // Para onde a seta "Voltar" do topo leva (null = sem seta; no lugar dela fica o logo "D").
 // Celular: todas as telas internas do "Mais" e o extrato do cartão. PC: Perfil/configurações, Manual e o extrato do cartão.

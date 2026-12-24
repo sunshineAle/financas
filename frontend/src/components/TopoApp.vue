@@ -4,7 +4,7 @@
 //    Início, que não tem título); nas telas internas a seta "Voltar" ocupa o lugar do logo. Título centralizado na mesma linha.
 //    À direita, sempre no mesmo lugar e tamanho, a FOTO do perfil.
 //  - PC/web: à esquerda o título da página (com a seta "Voltar" antes, nas telas internas); à direita o olho (ocultar valores),
-//    o botão de tema claro/escuro e a FOTO do perfil. O logo fica só no menu lateral.
+//    o botão de tema claro/escuro e a FOTO do perfil. À esquerda, antes do título, o logo "D" (ou a seta "Voltar").
 // A foto unifica perfil + avisos: com aviso, anel no degradê da marca e número.
 //  - Celular: a foto abre o menu Mais; com aviso, o pop-up de avisos aparece no alto, por cima do Mais.
 //  - PC/web: a foto abre o painel flutuante; com aviso, o pop-up de avisos aparece por cima dele.
@@ -20,7 +20,6 @@ import { abrirBackupRapido } from '../services/backupRapido.js';
 import { inicialDe } from '../services/perfil.js';
 import { visiveis, carregarAvisos, popupAvisos } from '../services/notificacoes.js';
 import { ehCelular } from '../services/layout.js';
-import { menuFlutuante } from '../services/estiloMenu.js';
 import { modoTema, definirTema } from '../services/tema.js';
 import { voltarDaRota } from '../config/menu.js';
 import { SECOES_PERFIL } from '../config/perfilSecoes.js';
@@ -71,8 +70,8 @@ onMounted(() => { carregarAvisos(); });
 
 <template>
   <header class="topo-app" :class="{ celular: ehCelular }" data-topo-app>
-    <!-- Lado esquerdo: seta Voltar (telas internas) ou, no celular, o logo "D" (com o nome só no Início) -->
-    <span v-if="ehCelular || voltar || menuFlutuante" class="lado-esq" data-topo-esq>
+    <!-- Lado esquerdo: seta Voltar (telas internas) ou o logo "D" (com o nome só no Início do celular) -->
+    <span class="lado-esq" data-topo-esq>
       <button v-if="voltar" type="button" class="voltar" aria-label="Voltar" title="Voltar" data-topo-voltar @click="router.push(voltar)">
         <ChevronLeft :size="24" :stroke-width="2" />
       </button>

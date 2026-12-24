@@ -76,7 +76,7 @@ const reserva = computed(() => dados.value?.reservaResumo || null);
 // Detalhe do patrimônio (anotação 60): agora pela linha "Patrimônio" da legenda do orbe (homologação 1.0, seção 1).
 const patrimonioAberto = ref(false);
 
-// "Revise suas transações" (homologação 1.0, seção 7): só aparece quando há itens em A revisar (mesma fonte do menu lateral).
+// "Revise suas transações" (homologação 1.0, seção 7): só aparece quando há itens em A revisar.
 const qtdRevisar = ref(0);
 async function carregarRevisar() {
   try {

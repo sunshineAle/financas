@@ -34,4 +34,6 @@ const emit = defineEmits(['todas', 'excluir', 'sair']);
 .todas { border: 1px solid var(--cor-borda); background: none; color: var(--cor-texto); }
 .excluir { border: 0; background: var(--cor-amarelo); color: #1c1300; }
 .excluir:disabled { opacity: .5; cursor: default; }
+/* Tablet e PC: acima da barra flutuante e da bolha dela */
+@media (min-width: 769px) { .barra-selecao { bottom: calc(126px + env(safe-area-inset-bottom, 0px)); } }
 </style>
