@@ -14,6 +14,7 @@ const SECOES = [
     'No Início, o card "Primeiros passos" leva a cada etapa: conta, cartão, importar um extrato, início do mês e backup.',
     'Lance entradas, saídas e transferências pelo "+" do rodapé (no computador, "+ Adicionar" no menu).',
     'O "Saldo do mês" mostra o que entrou menos o que saiu; escolha outro mês no filtro de meses (um mês futuro mostra a previsão).',
+    'Logo abaixo, "Em conta hoje" mostra o dinheiro que está nas suas contas agora. Os dois podem ser diferentes: a compra no cartão conta no mês da compra, mas só sai da conta quando você paga a fatura.',
     'Tocar de novo no item aceso do rodapé volta para a página principal dele.',
   ] },
   { id: 'patrimonio', icone: Scale, titulo: 'Patrimônio e Contas', passos: [

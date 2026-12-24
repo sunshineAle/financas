@@ -15,6 +15,7 @@ import DashNumero from '../components/DashNumero.vue';
 import DashRosca from '../components/DashRosca.vue';
 import Valor from '../components/Valor.vue';
 import AjudaSecao from '../components/AjudaSecao.vue';
+import EmContaHoje from '../components/EmContaHoje.vue';
 import SeusSaldos from '../components/SeusSaldos.vue';
 import { deveReabrir } from '../services/retornoPatrimonio.js';
 import { acaoRapidaSalva } from '../services/acoesRapidas.js';
@@ -199,6 +200,7 @@ onMounted(async () => {
           <BotaoOlho class="olho-valor" :tamanho="36" />
         </span>
         <span class="palco-rotulo">{{ rotuloSaldoPeriodo }} <span v-if="!previsao" class="periodo">· {{ intervaloTxt || rotuloPeriodo }}</span><AjudaSecao :secao="previsao ? 'inicio.previsto' : 'inicio.saldo'" /></span>
+        <EmContaHoje v-if="!previsao" :valor="saldoContas" />
         <transition name="desce">
           <ul v-if="previsao && composicaoAberta" id="composicao-previsto" class="composicao" data-composicao-previsto>
             <li><span>+ Entradas previstas</span><b class="numero-tabular"><Valor :valor="previsao.entradas" /></b></li>

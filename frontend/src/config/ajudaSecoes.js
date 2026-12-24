@@ -20,6 +20,14 @@ export const AJUDA_SECOES = {
       'Escolha um mês futuro no filtro para ver o previsto.',
     ],
   },
+  'saldo.emConta': {
+    titulo: 'Em conta hoje',
+    texto: [
+      'É o dinheiro que está nas suas contas agora. Não muda com o mês escolhido.',
+      'É diferente do Saldo do mês, que é o que entrou menos o que saiu no período. Uma compra no cartão já conta no Saldo do mês, mas só sai da conta quando você paga a fatura.',
+      'O que está guardado em metas e investimentos não entra aqui.',
+    ],
+  },
   'inicio.previsto': {
     titulo: 'Previsto para o mês',
     texto: [
