@@ -6,7 +6,9 @@ import { ref, computed, nextTick } from 'vue';
 import { Plus, Check } from 'lucide-vue-next';
 import CampoBase from './CampoBase.vue';
 
-const props = defineProps({ modelValue: { type: String, default: '' }, sugestoes: { type: Array, default: () => [] }, rotulo: { type: String, default: 'Subcategoria (opcional)' }, tema: String });
+const props = defineProps({ modelValue: { type: String, default: '' }, sugestoes: { type: Array, default: () => [] }, rotulo: { type: String, default: 'Subcategoria (opcional)' }, tema: String,
+  // Etapa 2 (anotação 115): o campo aparece sempre; sem categoria fica apagado, com a dica de escolher a categoria antes
+  desativado: Boolean });
 const emit = defineEmits(['update:modelValue']);
 const opcoes = computed(() => {
   const l = [...new Set((props.sugestoes || []).map((s) => String(s || '').trim()).filter(Boolean))];
@@ -23,7 +25,8 @@ function confirmar() { const n = nova.value.trim().slice(0, 80); if (n) emit('up
 
 <template>
   <CampoBase :rotulo="rotulo" :tema="tema">
-    <div class="pilulas" role="group" :aria-label="rotulo">
+    <p v-if="desativado" class="sf-dica sem-cat">Escolha a categoria primeiro.</p>
+    <div v-else class="pilulas" role="group" :aria-label="rotulo">
       <button v-for="s in opcoes" :key="s" type="button" class="pil" :class="{ on: modelValue === s }" :aria-pressed="modelValue === s" @click="alternar(s)">
         <Check v-if="modelValue === s" :size="13" :stroke-width="2.4" aria-hidden="true" />{{ s }}
       </button>
@@ -38,6 +41,7 @@ function confirmar() { const n = nova.value.trim().slice(0, 80); if (n) emit('up
 <style scoped>
 .pilulas { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pilulas::-webkit-scrollbar { display: none; }
+.sem-cat { margin: 0; color: var(--cor-texto-suave); }
 .pil { flex: none; white-space: nowrap; }
 .pil { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--cor-borda); background: var(--cor-fundo); color: var(--cor-texto); font: 600 12.5px var(--fonte-texto); cursor: pointer; }
 .pil.on { border-color: var(--tema-cor, var(--cor-primaria)); background: var(--tema-fundo, var(--cor-realce)); }

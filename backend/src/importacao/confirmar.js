@@ -196,6 +196,8 @@ function gravarConta(ctx, conta, linhas, corpo) {
       categoria_receita: valor > 0 && l.categoriaReceita && receitasOk.has(String(l.categoriaReceita)) ? String(l.categoriaReceita) : receitaAplicada,
       // Anotação 115: a regra que deu a categoria também grava a subcategoria e o ícone dela
       ...require('../utils/regras').extrasDaRegra(procedencia.regra_id),
+      // Etapa 2: subcategoria escolhida na correção da linha vale mais que a da regra
+      ...((categoriaId || valor > 0) && l.subcategoria ? { subcategoria: String(l.subcategoria).trim().slice(0, 80) || null } : {}),
     });
     somarSaldo(conta, valor);
     if (categoriaId) dados.somar('categorias_orcamento', categoriaId, 'gasto_atual', Math.abs(valor));
@@ -400,7 +402,8 @@ function gravarFatura(ctx, cartao, linhas) {
     if (ajustada) resultado.avisos.push(`"${descricao}": a data foi ajustada para cair na fatura ${fatura}.`);
     // Anotação 115: se a categoria veio de uma regra, a subcategoria dela vem junto
     const regraSub = categoriaId && !ehCredito ? require('../utils/regras').acharRegra(usuarioId, 'saida', { descricao, valor, contaId: null, cartaoId: cartao.id }) : null;
-    const subcategoria = regraSub && regraSub.categoria_id === categoriaId ? regraSub.subcategoria || null : null;
+    const subcategoria = categoriaId && l.subcategoria ? String(l.subcategoria).trim().slice(0, 80) || null
+      : regraSub && regraSub.categoria_id === categoriaId ? regraSub.subcategoria || null : null;
     const compraId = dados.novoId();
     const ultimaParcela = p && opcoes.projetarParcelas !== false ? p.total : n;
     let primeira = null;
