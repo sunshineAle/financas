@@ -33,7 +33,7 @@ function acionar(a, b) { dispensar(a.id); if (b.acao) b.acao(); }
 </template>
 
 <style scoped>
-.avisos.flutuante { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+.avisos.flutuante { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
 .avisos { position: fixed; z-index: 45; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; max-width: min(520px, calc(100vw - 32px)); }
 .avisos.celular { left: 12px; right: 12px; max-width: none; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); align-items: stretch; }
 .aviso { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; border-radius: 14px; border: 1px solid var(--cor-borda); background: var(--cor-fundo-elevado); color: var(--cor-texto); box-shadow: var(--sombra-suave); }

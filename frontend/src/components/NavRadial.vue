@@ -11,6 +11,7 @@ const props = defineProps({
   itens: { type: Array, default: () => [] },
   ancora: { type: String, default: '50%' },
   titulo: { type: String, default: 'Opções' },
+  elevacao: { type: Number, default: 0 }, // quanto a barra está solta da borda de baixo (px)
   raio: { type: Number, default: 94 },
 });
 const emit = defineEmits(['escolher', 'fechar']);
@@ -33,7 +34,7 @@ onUnmounted(() => window.removeEventListener('keydown', aoTeclar));
   <transition name="radial">
     <div v-if="aberto" class="radial-raiz">
       <div class="fundo" @click="emit('fechar')"></div>
-      <div class="ancora" :style="{ left: ancora }" role="menu" :aria-label="titulo">
+      <div class="ancora" :style="{ left: ancora, '--elevacao': elevacao + 'px' }" role="menu" :aria-label="titulo">
         <button
           v-for="p in posicoes"
           :key="p.it.id"
@@ -56,7 +57,7 @@ onUnmounted(() => window.removeEventListener('keydown', aoTeclar));
 .radial-raiz { position: fixed; inset: 0; z-index: 28; }
 .fundo { position: absolute; inset: 0; background: color-mix(in srgb, var(--cor-fundo) 55%, transparent); backdrop-filter: blur(2px); }
 /* o centro do arco coincide com o centro da bolha elevada da barra (barra 64px, bolha 54px, 24px acima do topo) */
-.ancora { position: absolute; bottom: calc(61px + env(safe-area-inset-bottom, 0px)); width: 0; height: 0; z-index: 31; }
+.ancora { position: absolute; bottom: calc(61px + var(--elevacao, 0px) + env(safe-area-inset-bottom, 0px)); width: 0; height: 0; z-index: 31; }
 .bola {
   position: absolute;
   left: -25px;

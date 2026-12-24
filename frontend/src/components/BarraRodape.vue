@@ -8,9 +8,14 @@ import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Plus } from 'lucide-vue-next';
 import NavRadial from './NavRadial.vue';
-import { GRUPOS, ACOES_LANCAR, ACOES_MAIS, grupoDaRota, temSubmenu, itemDaRota } from '../config/menu.js';
+import { GRUPOS as GRUPOS_CELULAR, GRUPOS_FLUTUANTE, ACOES_LANCAR, ACOES_MAIS, grupoDaRota as grupoCelularDaRota, grupoFlutuanteDaRota, temSubmenu, itemDaRota } from '../config/menu.js';
 import { abrirRecorrencia, abrirNovaRegra } from '../services/acoesRapidas.js';
 import { abrirLancamento } from '../services/lancamento.js';
+
+// `flutuante`: a mesma barra solta embaixo, no tablet e no PC, com mais itens. Ao rolar, encolhe (só ícones) em vez de sumir.
+const props = defineProps({ flutuante: { type: Boolean, default: false } });
+const GRUPOS = props.flutuante ? GRUPOS_FLUTUANTE : GRUPOS_CELULAR;
+const grupoDaRota = props.flutuante ? grupoFlutuanteDaRota : grupoCelularDaRota;
 
 const router = useRouter();
 const route = useRoute();
@@ -54,7 +59,7 @@ watch(() => route.fullPath, () => {
 // Submenu aberto: { tipo: 'grupo', id } | { tipo: 'lancar' } | null
 const radial = ref(null);
 const escondida = ref(false);
-const ancoraDe = (i) => `calc(${i} * 20% + 10%)`;
+const ancoraDe = (i) => (props.flutuante ? '50%' : `calc(${i} * 20% + 10%)`);
 
 const grupoDoRadial = computed(() => (radial.value && radial.value.id ? GRUPOS.find((g) => g.id === radial.value.id) : null));
 const radialItens = computed(() => {
@@ -131,9 +136,9 @@ onUnmounted(() => { window.removeEventListener('scroll', aoRolar); clearTimeout(
 </script>
 
 <template>
-  <NavRadial :aberto="!!radial" :itens="radialItens" :ancora="radialAncora" :titulo="radialTitulo" @escolher="escolher" @fechar="fechar" />
+  <NavRadial :aberto="!!radial" :itens="radialItens" :ancora="radialAncora" :titulo="radialTitulo" @escolher="escolher" :elevacao="flutuante ? 34 : 0" @fechar="fechar" />
 
-  <nav class="barra" :class="{ escondida }" :style="{ '--i': indiceAtivo }" aria-label="Navegação principal">
+  <nav class="barra" :class="{ escondida: escondida && !flutuante, flutuante, compacta: escondida && flutuante }" :style="{ '--i': indiceAtivo, '--n': GRUPOS.length }" :data-barra-flutuante="flutuante || null" aria-label="Navegação principal">
     <span class="bolha" :class="{ oculta: bolhaOculta }" aria-hidden="true">
       <component :is="itemAtivoDoGrupo ? itemAtivoDoGrupo.icone : grupoAtivo.icone" :key="grupoAtivo.id + (itemAtivoDoGrupo ? itemAtivoDoGrupo.rota : '')" :size="24" :stroke-width="2" class="icone-bolha" />
       <i v-if="temSubmenu(grupoAtivo)" class="sinal sinal-bolha"></i>
@@ -235,7 +240,7 @@ onUnmounted(() => { window.removeEventListener('scroll', aoRolar); clearTimeout(
 .bolha {
   position: absolute;
   top: -24px;
-  left: calc(var(--i) * 20% + 10%);
+  left: calc((var(--i) + 0.5) * 100% / var(--n));
   width: 54px;
   height: 54px;
   margin-left: -27px;
@@ -300,4 +305,23 @@ onUnmounted(() => { window.removeEventListener('scroll', aoRolar); clearTimeout(
 .slot-centro.centro-ativo .mais-lancar { top: -28px; left: calc(50% + 14px); width: 22px; height: 22px; }
 .mais-lancar::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
 .mais-lancar:active { transform: scale(0.9); }
+
+/* Tablet e PC: a mesma barra, solta da borda */
+.barra.flutuante {
+  left: 50%; right: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  width: min(calc(100vw - 48px), 740px); padding: 6px 0 8px; border: 1px solid var(--cor-borda); border-radius: 24px;
+  box-shadow: 0 18px 44px -14px rgb(0 0 0 / 0.5), 0 2px 8px -2px rgb(0 0 0 / 0.18);
+  transition: width var(--anim-padrao) var(--anim-curva);
+}
+.flutuante .item { font-size: 12px; transition: color var(--anim-rapida) ease, min-height var(--anim-padrao) var(--anim-curva); }
+.flutuante .item:hover { color: var(--cor-texto); }
+.flutuante .item:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: -2px; border-radius: 16px; }
+.flutuante .mais-lancar:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
+.flutuante .rotulo.longo { font-size: inherit; letter-spacing: 0; }
+.flutuante .rotulo { max-height: 18px; flex: none; transition: max-height var(--anim-padrao) var(--anim-curva), opacity var(--anim-rapida) ease; }
+/* Encolhida ao rolar: só os ícones; volta ao subir, passar o mouse ou focar pelo teclado */
+.flutuante.compacta:not(:hover):not(:has(:focus-visible)) { width: 440px; }
+.flutuante.compacta:not(:hover):not(:has(:focus-visible)) .item { min-height: 34px; }
+.flutuante.compacta:not(:hover):not(:has(:focus-visible)) .rotulo { max-height: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .barra.flutuante, .flutuante .item, .flutuante .rotulo { transition: none; } }
 </style>

@@ -3,7 +3,6 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Pin, PinOff } from 'lucide-vue-next';
 import BarraRodape from './BarraRodape.vue';
-import BarraFlutuante from './BarraFlutuante.vue';
 import { menuFlutuante, estiloMenu, definirEstiloMenu, emDemonstracao } from '../services/estiloMenu.js';
 import AvisoToast from './AvisoToast.vue';
 import LancamentoModal from './LancamentoModal.vue';
@@ -150,8 +149,8 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
       <div :key="chaveTela" class="tela"><slot /></div>
     </main>
 
-    <BarraRodape v-if="ehCelular" />
-    <BarraFlutuante v-else-if="menuFlutuante" :item-ativo="itemAtivo" />
+    <BarraRodape v-if="ehCelular" key="celular" />
+    <BarraRodape v-else-if="menuFlutuante" key="flutuante" flutuante />
     <!-- Só na demonstração: comparar o menu novo com o de hoje -->
     <div v-if="emDemonstracao && !ehCelular" class="comparar" role="group" aria-label="Comparar o menu">
       <button v-for="o in [['flutuante', 'Menu flutuante'], ['lateral', 'Menu de hoje']]" :key="o[0]" type="button" :aria-pressed="estiloMenu === o[0]" @click="definirEstiloMenu(o[0])">{{ o[1] }}</button>
@@ -182,7 +181,7 @@ onUnmounted(() => { limparTempos(); document.removeEventListener('pointerdown', 
 
 /* Barra flutuante: a página usa a largura toda e ganha espaço no fim para o último card não ficar atrás da barra */
 .casca.casca-flutuante { grid-template-columns: minmax(0, 1fr); }
-.casca-flutuante .conteudo { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+.casca-flutuante .conteudo { padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px)); }
 
 .comparar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 25; display: flex; padding: 3px; border-radius: 99px; background: var(--cor-fundo-elevado); border: 1px dashed var(--cor-borda); }
 .comparar button { min-height: 30px; padding: 0 12px; border: 0; border-radius: 99px; background: none; color: var(--cor-texto-suave); font: 600 12px var(--fonte-texto); cursor: pointer; white-space: nowrap; }

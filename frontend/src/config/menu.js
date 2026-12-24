@@ -30,6 +30,17 @@ export const GRUPOS = [
   },
 ];
 
+// Barra flutuante do tablet e do PC: a mesma barra do celular, com Categorias e Relatórios como itens próprios
+// (Transações continua no centro, com o "+").
+const grupo = (id) => GRUPOS.find((g) => g.id === id);
+export const GRUPOS_FLUTUANTE = [
+  grupo('inicio'), grupo('patrimonio'),
+  { id: 'categorias', rotulo: 'Categorias', icone: Tags, itens: [{ rota: '/orcamento', rotulo: 'Categorias', icone: Tags }] },
+  grupo('transacoes'), grupo('compromissos'),
+  { id: 'relatorios', rotulo: 'Relatórios', icone: ChartColumn, itens: [{ rota: '/relatorios', rotulo: 'Relatórios', icone: ChartColumn }] },
+  grupo('mais'),
+];
+
 // Opções do "+" / segurar Transações. A rota já é tratada por Transacoes.vue (?novo=entrada|saida|transferencia).
 // "+" em dois níveis (homologação 1.0, seção 12): 1º toque = Transação · Criar recorrência · Regra de transação;
 // "Transação" abre Entrada · Saída · Transferência.
@@ -56,6 +67,12 @@ export function grupoDaRota(rota) {
     }
   }
   return null;
+}
+
+export function grupoFlutuanteDaRota(rota) {
+  if (rota.name === 'orcamento') return 'categorias';
+  if (rota.name === 'relatorios') return 'relatorios';
+  return grupoDaRota(rota);
 }
 
 // Telas internas do "Mais" (todas menos a inicial /mais): ganham o botão Voltar no celular.
