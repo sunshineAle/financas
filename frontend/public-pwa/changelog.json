@@ -1,5 +1,17 @@
 [
   {
+    "versao": "1.5.3",
+    "data": "2026-12-24",
+    "resumo": "O Início agora mostra quanto você pode usar na hora, as parcelas do cartão não se repetem mais ao importar faturas fora de ordem, e A revisar abre em pop-up no tablet e no PC.",
+    "itens": [
+      "Início: o número grande é o Disponível agora, a soma das contas correntes e do dinheiro em espécie. Poupança, corretora, vale-benefício e metas ficam de fora.",
+      "O Saldo do mês e a previsão dos próximos meses ficam em Atividade recente. O Patrimônio continua em Seus saldos.",
+      "Cartões: importar uma fatura antiga depois de uma mais nova não cria mais parcelas repetidas.",
+      "A revisar: no tablet e no PC, abre numa janela por cima da página. No celular, continua como página.",
+      "Detalhes da transação: os dados não aparecem mais duas vezes nos lançamentos feitos à mão."
+    ]
+  },
+  {
     "versao": "1.5.2",
     "data": "2026-12-18",
     "resumo": "O backup agora guarda a cor do perfil e a ordem dos cartões, os cartões mostram o nome e a cor de verdade, e o app avisa quando há backup mais novo de outro aparelho no Google Drive.",
@@ -10,14 +22,6 @@
       "Google Drive: ao abrir o app, ele confere se há backup mais recente feito em outro aparelho e oferece restaurar. Liga e desliga em Dados e backup.",
       "Regras: compras de cartão lançadas à mão também seguem as regras, e A revisar oferece aplicar as regras que você já tem.",
       "Backup no painel do perfil abre no próprio painel, e as janelas não fecham mais ao selecionar texto e soltar fora delas."
-    ]
-  },
-  {
-    "versao": "1.5.1",
-    "data": "2026-12-04",
-    "resumo": "Aparência mais simples: claro, escuro ou automático e as cores do app num bloco só.",
-    "itens": [
-      "Perfil › Aparência: Claro, Escuro ou Auto ficam ao lado do título. As cores Padrão, Violeta, Caldeirão e Sereno aparecem logo abaixo, em cartões."
     ]
   }
 ]
