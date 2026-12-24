@@ -8,17 +8,20 @@ import { ACOES_MAIS, ACOES_LANCAR } from '../config/menu.js';
 import { abrirLancamento } from '../services/lancamento.js';
 import { abrirRecorrencia, abrirNovaRegra } from '../services/acoesRapidas.js';
 
-defineProps({ expandido: { type: Boolean, default: false } });
+// `flutuante`: dentro da barra flutuante, só o "+", e as opções abrem para cima.
+const props = defineProps({ expandido: { type: Boolean, default: false }, flutuante: { type: Boolean, default: false } });
 const aberto = ref(false);
 const nivel = ref('mais'); // 'mais' | 'transacao'
 const botao = ref(null);
 const caixa = ref(null);
-const pos = ref({ top: 0, left: 0 });
+const pos = ref({});
 function fora(e) { if (!caixa.value?.contains(e.target) && !botao.value?.contains(e.target)) fechar(); }
 function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); if (nivel.value === 'transacao') nivel.value = 'mais'; else { fechar(); botao.value?.focus(); } } }
 async function abrir() {
   const r = botao.value.getBoundingClientRect();
-  pos.value = { top: r.bottom + 6, left: r.left };
+  pos.value = props.flutuante
+    ? { bottom: `${window.innerHeight - r.top + 16}px`, left: `${r.left + r.width / 2}px`, transform: 'translateX(-50%)' }
+    : { top: `${r.bottom + 6}px`, left: `${r.left}px` };
   nivel.value = 'mais'; aberto.value = true;
   document.addEventListener('pointerdown', fora, true); window.addEventListener('keydown', tecla, true);
   await nextTick(); caixa.value?.querySelector('button')?.focus();
@@ -38,11 +41,11 @@ async function escolher(id) {
 </script>
 
 <template>
-  <button ref="botao" type="button" class="adicionar-web" :class="{ expandido }" :aria-expanded="aberto" aria-haspopup="menu" aria-label="Adicionar: transação, recorrência ou regra" title="Adicionar" data-adicionar-web @click="aberto ? fechar() : abrir()">
-    <span class="mais"><Plus :size="18" :stroke-width="2.4" /></span><span class="rot">Adicionar</span>
+  <button ref="botao" type="button" class="adicionar-web" :class="{ expandido, flutuante }" :aria-expanded="aberto" aria-haspopup="menu" aria-label="Adicionar: transação, recorrência ou regra" title="Adicionar" data-adicionar-web @click="aberto ? fechar() : abrir()">
+    <span class="mais"><Plus :size="flutuante ? 23 : 18" :stroke-width="2.4" /></span><span v-if="!flutuante" class="rot">Adicionar</span>
   </button>
   <Teleport to="body">
-    <div v-if="aberto" ref="caixa" class="menu-adicionar" role="menu" :style="{ top: pos.top + 'px', left: pos.left + 'px' }">
+    <div v-if="aberto" ref="caixa" class="menu-adicionar" role="menu" :style="pos">
       <template v-if="nivel === 'mais'">
         <button v-for="a in ACOES_MAIS" :key="a.id" type="button" role="menuitem" @click="escolher(a.id)">
           <component :is="a.icone" :size="18" :stroke-width="1.9" /><span>{{ a.rotulo }}</span><ChevronRight v-if="a.id === 'transacao'" :size="16" class="seta" />
@@ -64,6 +67,9 @@ async function escolher(id) {
 .mais { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--meta-violeta-medio, #5E18D8), var(--cor-investimento, #1597A8)); color: #fff; box-shadow: 0 6px 16px -8px rgb(0 0 0 / 0.6); }
 .rot { opacity: 0; transition: opacity var(--anim-rapida) ease; }
 .adicionar-web.expandido .rot { opacity: 1; }
+.adicionar-web.flutuante { width: auto; flex: none; margin: 0 6px; padding: 0; border-radius: 50%; overflow: visible; }
+.adicionar-web.flutuante .mais { width: 48px; height: 48px; }
+.adicionar-web:focus-visible { outline: 2px solid var(--cor-primaria); outline-offset: 2px; }
 .menu-adicionar { position: fixed; z-index: 950; min-width: 230px; padding: 6px; border-radius: 14px; background: var(--cor-fundo-elevado); border: 1px solid var(--cor-borda); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.55); display: flex; flex-direction: column; gap: 2px; }
 .menu-adicionar button { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--cor-texto); font: 600 13.5px var(--fonte-texto); text-align: left; cursor: pointer; }
 .menu-adicionar button span { flex: 1; }

@@ -20,6 +20,7 @@ import { abrirBackupRapido } from '../services/backupRapido.js';
 import { inicialDe } from '../services/perfil.js';
 import { visiveis, carregarAvisos, popupAvisos } from '../services/notificacoes.js';
 import { ehCelular } from '../services/layout.js';
+import { menuFlutuante } from '../services/estiloMenu.js';
 import { modoTema, definirTema } from '../services/tema.js';
 import { voltarDaRota } from '../config/menu.js';
 import { SECOES_PERFIL } from '../config/perfilSecoes.js';
@@ -71,13 +72,13 @@ onMounted(() => { carregarAvisos(); });
 <template>
   <header class="topo-app" :class="{ celular: ehCelular }" data-topo-app>
     <!-- Lado esquerdo: seta Voltar (telas internas) ou, no celular, o logo "D" (com o nome só no Início) -->
-    <span v-if="ehCelular || voltar" class="lado-esq" data-topo-esq>
+    <span v-if="ehCelular || voltar || menuFlutuante" class="lado-esq" data-topo-esq>
       <button v-if="voltar" type="button" class="voltar" aria-label="Voltar" title="Voltar" data-topo-voltar @click="router.push(voltar)">
         <ChevronLeft :size="24" :stroke-width="2" />
       </button>
       <template v-else>
         <MarcaDagda class="marca-topo" :tamanho="34" />
-        <span v-if="ehInicio" class="nome-marca" data-topo-nome>Dagda Capital</span>
+        <span v-if="ehInicio && ehCelular" class="nome-marca" data-topo-nome>Dagda Capital</span>
       </template>
     </span>
 

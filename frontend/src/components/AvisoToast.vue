@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router';
 import { Info, TriangleAlert, Check, Sparkles, Trash2 } from 'lucide-vue-next';
 import { avisos, dispensar, pausar, retomar } from '../services/avisos.js';
+import { menuFlutuante } from '../services/estiloMenu.js';
 import { ehCelular } from '../services/layout.js';
 
 const router = useRouter();
@@ -15,7 +16,7 @@ function acionar(a, b) { dispensar(a.id); if (b.acao) b.acao(); }
 </script>
 
 <template>
-  <div class="avisos" :class="{ celular: ehCelular }" aria-live="polite">
+  <div class="avisos" :class="{ celular: ehCelular, flutuante: menuFlutuante }" aria-live="polite">
     <transition-group name="aviso">
       <div v-for="a in avisos" :key="a.id" class="aviso" :class="[a.tipo, { 'com-acoes': a.acoes && a.acoes.length }]" role="status"
         @mouseenter="pausar(a.id)" @mouseleave="retomar(a.id)" @focusin="pausar(a.id)" @focusout="retomar(a.id)">
@@ -32,6 +33,7 @@ function acionar(a, b) { dispensar(a.id); if (b.acao) b.acao(); }
 </template>
 
 <style scoped>
+.avisos.flutuante { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 .avisos { position: fixed; z-index: 45; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; max-width: min(520px, calc(100vw - 32px)); }
 .avisos.celular { left: 12px; right: 12px; max-width: none; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); align-items: stretch; }
 .aviso { pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; border-radius: 14px; border: 1px solid var(--cor-borda); background: var(--cor-fundo-elevado); color: var(--cor-texto); box-shadow: var(--sombra-suave); }
